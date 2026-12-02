@@ -154,7 +154,9 @@ fn is_embedded(doc: &Document, font: &Dictionary) -> bool {
 }
 
 /// Incorpore les polices simples qui ne le sont pas.
-pub fn embed_missing(doc: &mut Document) -> Embedded {
+/// `plain_encoding` (PDF/A-1) : encodage WinAnsi sans tableau de
+/// différences, seul admis pour une TrueType non symbolique.
+pub fn embed_missing(doc: &mut Document, plain_encoding: bool) -> Embedded {
     let mut out = Embedded {
         substituted: vec![],
         unsupported: vec![],
@@ -221,10 +223,27 @@ pub fn embed_missing(doc: &mut Document) -> Embedded {
             let _ = s.compress();
             doc.add_object(s)
         });
-        let (base_enc, diffs) = differences(doc, &font);
+        let (base_enc, mut diffs) = differences(doc, &font);
+        if plain_encoding {
+            // Différences identiques à WinAnsi : sans effet, on les retire ;
+            // les autres ne sont pas représentables en PDF/A-1.
+            diffs.retain(|code, name| {
+                win_ansi_char(*code)
+                    .and_then(|c| face.glyph_index(c))
+                    .and_then(|g| face.glyph_name(g))
+                    != Some(name.as_str())
+            });
+            if !diffs.is_empty() {
+                out.unsupported.push(format!(
+                    "{base} (encodage personnalisé : choisissez le niveau 2b)"
+                ));
+                continue;
+            }
+        }
         // Sans encodage explicite, une police Type1 standard suit
         // StandardEncoding : apostrophes typographiques en 0x27 et 0x60.
-        let standard = base_enc.is_none() && subtype == "Type1";
+        // En PDF/A-1 (WinAnsi strict), ces deux codes donnent ' et `.
+        let standard = base_enc.is_none() && subtype == "Type1" && !plain_encoding;
         let upem = f64::from(face.units_per_em());
         let scale = |v: f64| (v * 1000.0 / upem).round() as i64;
         let mut widths = Vec::with_capacity(256);

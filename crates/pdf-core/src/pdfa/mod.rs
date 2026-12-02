@@ -668,6 +668,40 @@ fn uses_transparency(doc: &Document) -> bool {
     })
 }
 
+/// Chaque page porte ses ressources (l'héritage depuis /Pages n'est pas
+/// admis par les validateurs PDF/A).
+fn explicit_resources(doc: &mut Document) {
+    for (_, page) in doc.get_pages() {
+        let Ok(d) = doc.get_dictionary(page) else {
+            continue;
+        };
+        if d.has(b"Resources") {
+            continue;
+        }
+        let mut parent = d.get(b"Parent").and_then(Object::as_reference).ok();
+        let mut found = None;
+        let mut guard = 0;
+        while let Some(p) = parent {
+            guard += 1;
+            let Ok(pd) = doc.get_dictionary(p) else { break };
+            if let Ok(r) = pd.get(b"Resources") {
+                found = Some(r.clone());
+                break;
+            }
+            parent = pd.get(b"Parent").and_then(Object::as_reference).ok();
+            if guard > 64 {
+                break;
+            }
+        }
+        if let Ok(d) = doc.get_dictionary_mut(page) {
+            d.set(
+                "Resources",
+                found.unwrap_or_else(|| Object::Dictionary(Dictionary::new())),
+            );
+        }
+    }
+}
+
 /// Contrôle des règles que la conversion traite.
 pub fn check(doc: &Document, level: Level) -> Vec<String> {
     let mut issues = Vec::new();
@@ -725,7 +759,8 @@ pub fn convert(doc: &mut Document, level: Level, now: SystemTime) -> Report {
     // Table xref classique : les flux xref (PDF 1.5) sont interdits en PDF/A-1.
     doc.reference_table.cross_reference_type = lopdf::xref::XrefType::CrossReferenceTable;
     clean(doc, level, &mut report);
-    let embedded = fonts::embed_missing(doc);
+    let embedded = fonts::embed_missing(doc, level == Level::A1b);
+    explicit_resources(doc);
     report.fonts_embedded = embedded.substituted;
 
     // Profil de sortie sRGB.
