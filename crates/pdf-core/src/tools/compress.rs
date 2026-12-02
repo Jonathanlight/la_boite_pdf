@@ -103,7 +103,7 @@ fn components(doc: &Document, cs: &Object) -> Option<u8> {
     }
 }
 
-fn encode_jpeg(img: &DynamicImage, quality: f32) -> Option<Vec<u8>> {
+pub(crate) fn encode_jpeg(img: &DynamicImage, quality: f32) -> Option<Vec<u8>> {
     let (cs, data, w, h) = match img {
         DynamicImage::ImageLuma8(g) => (
             mozjpeg::ColorSpace::JCS_GRAYSCALE,

@@ -4,10 +4,13 @@ import { PasswordDialog } from "@/components/PasswordDialog";
 import { Sidebar } from "@/components/Sidebar";
 import { bridge } from "@/lib/bridge";
 import { Home } from "@/screens/Home";
+import { EditScreen } from "@/screens/EditScreen";
+import { FormsScreen } from "@/screens/FormsScreen";
 import { HtmlScreen } from "@/screens/HtmlScreen";
 import { ToolScreen } from "@/screens/ToolScreen";
 import { Library } from "@/screens/Library";
 import { OrganizeScreen } from "@/screens/OrganizeScreen";
+import { RedactScreen } from "@/screens/RedactScreen";
 import { SignScreen } from "@/screens/SignScreen";
 import { useJobs } from "@/stores/jobs";
 import { applyTheme, useUi } from "@/stores/ui";
@@ -67,6 +70,9 @@ export function App() {
       {screen.name === "library" && <Library />}
       {screen.name === "html" && <HtmlScreen />}
       {screen.name === "organize" && <OrganizeScreen key={screen.path} path={screen.path} />}
+      {screen.name === "edit" && <EditScreen key={screen.path} path={screen.path} />}
+      {screen.name === "forms" && <FormsScreen key={screen.path} path={screen.path} />}
+      {screen.name === "redact" && <RedactScreen key={screen.path} path={screen.path} />}
       <PasswordDialog />
     </div>
   );

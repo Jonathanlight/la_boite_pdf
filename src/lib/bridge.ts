@@ -94,7 +94,7 @@ export interface VaultStatus {
 }
 
 export interface Anchor {
-  kind: "field" | "line" | "label";
+  kind: "field" | "line" | "label" | "square";
   x: number;
   y: number;
   width: number;
@@ -156,6 +156,56 @@ export interface HtmlOptions {
   hide_banners: boolean;
 }
 
+export type FieldKind = "text" | "checkbox" | "radio" | "list" | "combo" | "signature" | "button";
+
+export interface FieldInfo {
+  name: string;
+  kind: FieldKind;
+  page: number;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  value: string | null;
+  options: string[];
+  on_value: string | null;
+  readonly: boolean;
+  multiline: boolean;
+}
+
+export interface NewField {
+  kind: FieldKind;
+  name: string;
+  page: number;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  options: string[];
+  date: boolean;
+}
+
+export interface RedactZone {
+  page: number;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export type RedactPattern =
+  | { kind: "text"; value: string; ignore_case: boolean }
+  | { kind: "regex"; value: string }
+  | { kind: "email" }
+  | { kind: "phone" }
+  | { kind: "iban" };
+
+export interface RedactMatch {
+  page: number;
+  text: string;
+  zones: RedactZone[];
+}
+
 export function isErrorPayload(e: unknown): e is ErrorPayload {
   return typeof e === "object" && e !== null && "code" in e && "message" in e;
 }
@@ -181,6 +231,9 @@ export const bridge = {
   detectAnchors: (input: InputFile, page: number) => invoke<Anchor[]>("detect_anchors", { input, page }),
   detectContentBox: (input: InputFile, page: number) =>
     invoke<[number, number, number, number] | null>("detect_content_box", { input, page }),
+  findRedactions: (input: InputFile, patterns: RedactPattern[]) => invoke<RedactMatch[]>("find_redactions", { input, patterns }),
+  listFormFields: (input: InputFile) => invoke<FieldInfo[]>("list_form_fields", { input }),
+  imagePreview: async (path: string) => new Uint8Array(await invoke<ArrayBuffer>("image_preview", { path })),
   vectorize: (path: string, options: VectorizeOptions) =>
     invoke<Vectorized>("vectorize_signature", { path, options }),
 

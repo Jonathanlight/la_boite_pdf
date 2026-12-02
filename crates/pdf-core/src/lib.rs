@@ -5,6 +5,7 @@ pub mod assemble;
 pub mod content;
 pub mod document;
 pub mod error;
+pub mod forms;
 pub mod geometry;
 pub mod jobs;
 pub mod metrics;

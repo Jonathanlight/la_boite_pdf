@@ -397,6 +397,50 @@ Performance mesurée en version optimisée : fusion de 100 PDF de 10 pages en
   et les tests correspondants y sont obligatoires (`LABOITEPDF_REQUIRE_*`).
   Ils sont ignorés sur les postes qui n'ont pas ces composants.
 
+## Éditer, formulaires et censure (J6)
+
+- **Modifier** (`tools::sign::Edit`, outil `edit`, suffixe `_modifie`) :
+  même moteur que la signature visuelle. Les calques de l'éditeur (texte,
+  image, rectangle, ellipse, ligne, flèche, main levée, surlignage) sont
+  des `Placement` aplatis dans le contenu des pages, dans l'ordre
+  d'empilement. Contenus ajoutés à `sign::Content` :
+  - `TextBox` : texte multiligne coupé à la largeur du bloc, polices
+    standard (Helvetica, Times, Courier ; gras, italique), alignement.
+    Texte réel et sélectionnable, encodé en WinAnsi : les caractères hors
+    de ce jeu deviennent « ? » (pas d'incorporation de police) ;
+  - `Image` : PNG, JPEG, WebP (JPEG intégré sans recodage) ;
+  - `Svg { keep_colors }` : chaque tracé garde ses couleurs. Le lecteur
+    SVG accepte maintenant `rect`, `circle`, `ellipse`, `line`,
+    `polyline`, `polygon` et les extrémités arrondies.
+  `Placement` gagne `opacity` et `multiply` (ExtGState `ca`/`CA` et
+  `BM /Multiply` : le surlignage laisse lire le texte dessous). Le texte
+  d'origine du PDF n'est pas modifiable : on ajoute par-dessus.
+- **Chemins dans les options** : `path_options` accepte le joker `*`
+  (`placements.*.content.path`). Chaque chemin d'image est vérifié par la
+  liste blanche, y compris dans l'apparence d'une signature PAdES.
+- **Formulaires** (`forms.rs`, outil `forms`) : liste des champs (nom
+  complet, type, rectangle en fractions de la page affichée, valeur,
+  choix), création (texte, date, case, radio groupés par nom, liste
+  déroulante, signature), remplissage avec génération des apparences
+  (Helv, ZapfDingbats), signatures de la bibliothèque posées dans les
+  champs de signature, aplatissement. L'ordre d'exécution est : créer,
+  remplir, poser, aplatir ; un même passage peut donc créer et remplir.
+  La détection propose des champs texte au-dessus des traits horizontaux
+  et des cases sur les petits carrés (`anchors`, type `Square`).
+- **Censurer** (`tools/redact.rs`, fonctionnalité `pdfium`) : les zones
+  viennent du tracé ou de la recherche (`find_redactions` : texte,
+  expression régulière, e-mail, téléphone, IBAN, sur les caractères
+  extraits par PDFium). Seules les pages concernées sont traitées : rendu
+  à 200 ppp, pixels des zones noircis, contenu de la page **remplacé** par
+  cette image JPEG, puis le texte hors zones est reposé en texte invisible
+  (la page reste cherchable). Les annotations et les champs de ces pages
+  sont retirés, les objets orphelins supprimés (`prune_objects` puis
+  `renumber_objects`). En option, le nettoyage retire Info, XMP, pièces
+  jointes, scripts et actions d'ouverture. Les tests vérifient que le
+  texte censuré est absent du fichier, y compris des flux décompressés.
+  Limites : les pages censurées deviennent des images (taille, netteté) ;
+  les signets et les annotations des autres pages ne sont pas modifiés.
+
 ## Composants externes
 
 Ils sont détectés au démarrage (`src-tauri/src/sidecars.rs`), d'abord dans

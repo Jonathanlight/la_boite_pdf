@@ -24,6 +24,8 @@ pub enum AnchorKind {
     Line,
     /// Libellé (« Signature », « Lu et approuvé »…), à côté duquel signer.
     Label,
+    /// Petit carré dessiné : case à cocher probable (formulaires).
+    Square,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -201,6 +203,8 @@ pub fn detect(input: &InputFile, page_number: u32) -> Result<Vec<Anchor>> {
         let (w, h) = (r[2] - r[0], r[3] - r[1]);
         if w >= 60.0 && h <= 3.0 {
             push(&mut out, &g, AnchorKind::Line, r, None);
+        } else if (6.0..=24.0).contains(&w) && (w - h).abs() <= 1.5 {
+            push(&mut out, &g, AnchorKind::Square, r, None);
         }
     }
 

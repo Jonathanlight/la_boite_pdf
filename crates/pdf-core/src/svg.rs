@@ -59,6 +59,19 @@ struct Style {
     stroke: bool,
     stroke_width: f64,
     even_odd: bool,
+    fill_color: Option<[f64; 3]>,
+    stroke_color: Option<[f64; 3]>,
+    /// Extrémités et jointures arrondies (dessin à main levée).
+    round: bool,
+}
+
+fn color_of(v: &str) -> Option<[f64; 3]> {
+    let c: svgtypes::Color = v.trim().parse().ok()?;
+    Some([
+        f64::from(c.red) / 255.0,
+        f64::from(c.green) / 255.0,
+        f64::from(c.blue) / 255.0,
+    ])
 }
 
 fn parse_transform(s: Option<&str>) -> Result<Matrix> {
@@ -77,15 +90,30 @@ fn style_of(node: roxmltree::Node<'_, '_>, parent: Style) -> Style {
     let mut st = parent;
     if let Some(f) = node.attribute("fill") {
         st.fill = f.trim() != "none";
+        if let Some(c) = color_of(f) {
+            st.fill_color = Some(c);
+        }
     }
     if let Some(s) = node.attribute("stroke") {
         st.stroke = s.trim() != "none";
+        if let Some(c) = color_of(s) {
+            st.stroke_color = Some(c);
+        }
     }
     if let Some(w) = node
         .attribute("stroke-width")
         .and_then(|w| w.trim().parse::<f64>().ok())
     {
         st.stroke_width = w.max(0.0);
+    }
+    if node
+        .attribute("stroke-linecap")
+        .is_some_and(|v| v.trim() == "round")
+        || node
+            .attribute("stroke-linejoin")
+            .is_some_and(|v| v.trim() == "round")
+    {
+        st.round = true;
     }
     if let Some(r) = node.attribute("fill-rule") {
         st.even_odd = r.trim() == "evenodd";
@@ -154,6 +182,61 @@ fn emit_path(d: &str, m: &Matrix, st: Style, out: &mut String, budget: &mut usiz
     Ok(())
 }
 
+/// Données de tracé d'un élément : `d` pour `path`, équivalent calculé
+/// pour les formes simples.
+fn shape_path(n: roxmltree::Node<'_, '_>) -> Option<String> {
+    let f = |a: &str| {
+        n.attribute(a)
+            .and_then(|v| v.trim().trim_end_matches("px").parse::<f64>().ok())
+            .filter(|v| v.is_finite())
+    };
+    let g = |a: &str| f(a).unwrap_or(0.0);
+    match n.tag_name().name() {
+        "path" => n.attribute("d").map(str::to_owned),
+        "rect" => {
+            let (x, y, w, h) = (g("x"), g("y"), f("width")?, f("height")?);
+            (w > 0.0 && h > 0.0).then(|| format!("M{x} {y}H{}V{}H{x}Z", x + w, y + h))
+        }
+        "circle" | "ellipse" => {
+            let (cx, cy) = (g("cx"), g("cy"));
+            let (rx, ry) = if n.tag_name().name() == "circle" {
+                (f("r")?, f("r")?)
+            } else {
+                (f("rx")?, f("ry")?)
+            };
+            (rx > 0.0 && ry > 0.0).then(|| {
+                format!(
+                    "M{} {cy}A{rx} {ry} 0 1 0 {} {cy}A{rx} {ry} 0 1 0 {} {cy}Z",
+                    cx - rx,
+                    cx + rx,
+                    cx - rx
+                )
+            })
+        }
+        "line" => Some(format!("M{} {}L{} {}", g("x1"), g("y1"), g("x2"), g("y2"))),
+        "polyline" | "polygon" => {
+            let pts: Vec<&str> = n
+                .attribute("points")?
+                .split(|c: char| c == ',' || c.is_whitespace())
+                .filter(|t| !t.is_empty())
+                .collect();
+            if pts.len() < 4 || pts.iter().any(|t| t.parse::<f64>().is_err()) {
+                return None;
+            }
+            let mut d = format!("M{} {}", pts[0], pts[1]);
+            for [x, y] in pts[2..].as_chunks::<2>().0 {
+                d.push_str(&format!("L{x} {y}"));
+            }
+            if n.tag_name().name() == "polygon" {
+                d.push('Z');
+            }
+            Some(d)
+        }
+        _ => None,
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
 fn walk(
     node: roxmltree::Node<'_, '_>,
     m: Matrix,
@@ -161,6 +244,7 @@ fn walk(
     out: &mut String,
     budget: &mut usize,
     depth: usize,
+    keep_colors: bool,
 ) -> Result<()> {
     if depth > 32 {
         return Err(invalid("imbrication trop profonde"));
@@ -169,9 +253,18 @@ fn walk(
         let local = parse_transform(child.attribute("transform"))?.then(m);
         let cst = style_of(child, st);
         match child.tag_name().name() {
-            "g" => walk(child, local, cst, out, budget, depth + 1)?,
-            "path" => {
-                if let Some(d) = child.attribute("d") {
+            "g" => walk(child, local, cst, out, budget, depth + 1, keep_colors)?,
+            "path" | "rect" | "circle" | "ellipse" | "line" | "polyline" | "polygon" => {
+                if let Some(d) = shape_path(child) {
+                    let d = d.as_str();
+                    if keep_colors {
+                        if let Some(c) = cst.fill_color {
+                            nums(out, &c, "rg");
+                        }
+                        if let Some(c) = cst.stroke_color {
+                            nums(out, &c, "RG");
+                        }
+                    }
                     if cst.stroke {
                         // L'épaisseur suit l'échelle moyenne du transform local.
                         let [a, b, c, d2, ..] = local.0;
@@ -179,8 +272,14 @@ fn walk(
                         let mut w = String::new();
                         nums(&mut w, &[cst.stroke_width * scale], "w");
                         out.push_str(&w);
+                        if cst.round {
+                            out.push_str("1 J 1 j\n");
+                        }
                     }
                     emit_path(d, &local, cst, out, budget)?;
+                    if cst.stroke && cst.round {
+                        out.push_str("0 J 0 j\n");
+                    }
                 }
             }
             _ => {}
@@ -190,6 +289,12 @@ fn walk(
 }
 
 pub fn parse(svg: &str) -> Result<VectorArt> {
+    parse_opts(svg, false)
+}
+
+/// `keep_colors` : chaque tracé garde ses propres couleurs (formes de
+/// l'éditeur) au lieu de la couleur d'encre unique (signatures).
+pub fn parse_opts(svg: &str, keep_colors: bool) -> Result<VectorArt> {
     if svg.len() > MAX_SVG_BYTES {
         return Err(invalid("fichier trop volumineux"));
     }
@@ -230,9 +335,20 @@ pub fn parse(svg: &str) -> Result<VectorArt> {
             stroke: false,
             stroke_width: 1.0,
             even_odd: false,
+            fill_color: None,
+            stroke_color: None,
+            round: false,
         },
     );
-    walk(root, Matrix::IDENTITY, st, &mut ops, &mut budget, 0)?;
+    walk(
+        root,
+        Matrix::IDENTITY,
+        st,
+        &mut ops,
+        &mut budget,
+        0,
+        keep_colors,
+    )?;
     Ok(VectorArt { view_box, ops })
 }
 

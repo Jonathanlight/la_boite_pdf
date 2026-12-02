@@ -25,9 +25,12 @@ fn block(pages: PageTarget, x: f64, y: f64) -> Placement {
         width: 100.0,
         height: 40.0,
         rotation: 0.0,
+        opacity: None,
+        multiply: false,
         content: Content::Svg {
             svg: BLOCK.into(),
             color: BLUE.into(),
+            keep_colors: false,
         },
     }
 }
@@ -264,6 +267,8 @@ mod visual {
                 width: 160.0,
                 height: 16.0,
                 rotation: 0.0,
+                opacity: None,
+                multiply: false,
                 content: Content::Text {
                     text: "Lu et approuvé, le 02/12/2026".into(),
                     color: "#000000".into(),

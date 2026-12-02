@@ -36,9 +36,107 @@ pub enum PageTarget {
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum Content {
     /// Dessin vectoriel (signature, paraphe, tampon, case à cocher…).
-    Svg { svg: String, color: String },
+    /// `keep_colors` : chaque tracé garde ses couleurs (formes de l'éditeur).
+    Svg {
+        svg: String,
+        color: String,
+        #[serde(default)]
+        keep_colors: bool,
+    },
     /// Texte réel, sélectionnable (date, nom, texte libre), en Helvetica.
     Text { text: String, color: String },
+    /// Bloc de texte de l'éditeur : plusieurs lignes, police, gras,
+    /// italique, alignement. Coupé à la largeur du bloc.
+    TextBox {
+        text: String,
+        #[serde(default)]
+        family: Family,
+        #[serde(default)]
+        bold: bool,
+        #[serde(default)]
+        italic: bool,
+        size: f64,
+        color: String,
+        #[serde(default)]
+        align: Align,
+    },
+    /// Image (PNG, JPEG) ; le chemin est vérifié par l'app.
+    Image { path: std::path::PathBuf },
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Family {
+    #[default]
+    Helvetica,
+    Times,
+    Courier,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Align {
+    #[default]
+    Left,
+    Center,
+    Right,
+}
+
+fn base_font(f: Family, bold: bool, italic: bool) -> &'static str {
+    match (f, bold, italic) {
+        (Family::Helvetica, false, false) => "Helvetica",
+        (Family::Helvetica, true, false) => "Helvetica-Bold",
+        (Family::Helvetica, false, true) => "Helvetica-Oblique",
+        (Family::Helvetica, true, true) => "Helvetica-BoldOblique",
+        (Family::Times, false, false) => "Times-Roman",
+        (Family::Times, true, false) => "Times-Bold",
+        (Family::Times, false, true) => "Times-Italic",
+        (Family::Times, true, true) => "Times-BoldItalic",
+        (Family::Courier, false, false) => "Courier",
+        (Family::Courier, true, false) => "Courier-Bold",
+        (Family::Courier, false, true) => "Courier-Oblique",
+        (Family::Courier, true, true) => "Courier-BoldOblique",
+    }
+}
+
+/// Largeur d'un texte WinAnsi (l'italique a les métriques du romain).
+fn text_width(f: Family, bold: bool, bytes: &[u8], size: f64) -> f64 {
+    let table = match (f, bold) {
+        (Family::Helvetica, false) => Some(&crate::metrics::HELVETICA),
+        (Family::Helvetica, true) => Some(&crate::metrics::HELVETICA_BOLD),
+        (Family::Times, false) => Some(&crate::metrics::TIMES_ROMAN),
+        (Family::Times, true) => Some(&crate::metrics::TIMES_BOLD),
+        (Family::Courier, _) => None,
+    };
+    bytes
+        .iter()
+        .map(|b| table.map_or(600.0, |t| f64::from(t[usize::from(*b)])))
+        .sum::<f64>()
+        * size
+        / 1000.0
+}
+
+/// Coupe un texte en lignes qui tiennent dans `width`.
+fn wrap_lines(text: &str, f: Family, bold: bool, size: f64, width: f64) -> Vec<Vec<u8>> {
+    let mut lines = Vec::new();
+    for para in text.split('\n') {
+        let mut line: Vec<u8> = Vec::new();
+        for word in para.split(' ') {
+            let w = win_ansi(word);
+            let mut candidate = line.clone();
+            if !candidate.is_empty() {
+                candidate.push(b' ');
+            }
+            candidate.extend_from_slice(&w);
+            if !line.is_empty() && text_width(f, bold, &candidate, size) > width {
+                lines.push(std::mem::replace(&mut line, w));
+            } else {
+                line = candidate;
+            }
+        }
+        lines.push(line);
+    }
+    lines
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -57,6 +155,12 @@ pub struct Placement {
     #[serde(default)]
     pub rotation: f64,
     pub content: Content,
+    /// Opacité de 0 à 1 (1 par défaut).
+    #[serde(default)]
+    pub opacity: Option<f64>,
+    /// Mode « produit » : surlignage qui laisse voir le texte en dessous.
+    #[serde(default)]
+    pub multiply: bool,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -91,15 +195,37 @@ pub fn validate_placement(p: &Placement) -> Result<()> {
     if !(0.5..=5000.0).contains(&p.width) || !(0.5..=5000.0).contains(&p.height) {
         return Err(Error::InvalidOptions("taille d'élément invalide".into()));
     }
+    if p.opacity.is_some_and(|o| !(0.0..=1.0).contains(&o)) {
+        return Err(Error::InvalidOptions("opacité entre 0 et 1".into()));
+    }
     match &p.content {
-        Content::Svg { svg, color } => {
+        Content::Svg {
+            svg,
+            color,
+            keep_colors,
+        } => {
             parse_color(color)?;
-            svg::parse(svg)?;
+            svg::parse_opts(svg, *keep_colors)?;
         }
         Content::Text { text, color } => {
             parse_color(color)?;
             if text.chars().count() > 500 {
                 return Err(Error::InvalidOptions("texte trop long".into()));
+            }
+        }
+        Content::TextBox {
+            text, size, color, ..
+        } => {
+            parse_color(color)?;
+            if text.chars().count() > 20_000 || !(2.0..=400.0).contains(size) {
+                return Err(Error::InvalidOptions(
+                    "texte trop long ou taille hors limites (2 à 400 pt)".into(),
+                ));
+            }
+        }
+        Content::Image { path } => {
+            if !path.is_file() {
+                return Err(Error::InvalidOptions("image introuvable".into()));
             }
         }
     }
@@ -154,10 +280,70 @@ fn build_xobject(doc: &mut Document, p: &Placement) -> Result<(ObjectId, [f64; 4
     let mut content: Vec<u8> = Vec::new();
     let mut resources = Dictionary::new();
     let (view_box, color) = match &p.content {
-        Content::Svg { svg, color } => {
-            let art = svg::parse(svg)?;
+        Content::Svg {
+            svg,
+            color,
+            keep_colors,
+        } => {
+            let art = svg::parse_opts(svg, *keep_colors)?;
             content.extend_from_slice(art.ops.as_bytes());
             (art.view_box, parse_color(color)?)
+        }
+        Content::TextBox {
+            text,
+            family,
+            bold,
+            italic,
+            size,
+            color,
+            align,
+        } => {
+            let font = doc.add_object(dictionary! {
+                "Type" => "Font",
+                "Subtype" => "Type1",
+                "BaseFont" => base_font(*family, *bold, *italic),
+                "Encoding" => "WinAnsiEncoding",
+            });
+            resources.set("Font", dictionary! { "F1" => font });
+            let mut ops = String::from("BT\n/F1 ");
+            fmt_num(&mut ops, *size);
+            ops.push_str(" Tf\n");
+            content.extend_from_slice(ops.as_bytes());
+            let mut y = size * 0.9;
+            for line in wrap_lines(text, *family, *bold, *size, p.width) {
+                if y > p.height + size * 0.2 {
+                    break;
+                }
+                let lw = text_width(*family, *bold, &line, *size);
+                let x = match align {
+                    Align::Left => 0.0,
+                    Align::Center => (p.width - lw) / 2.0,
+                    Align::Right => p.width - lw,
+                };
+                let mut tm = String::from("1 0 0 -1 ");
+                fmt_num(&mut tm, x);
+                tm.push(' ');
+                fmt_num(&mut tm, y);
+                tm.push_str(" Tm ");
+                content.extend_from_slice(tm.as_bytes());
+                content.extend_from_slice(&pdf_string_literal(&line));
+                content.extend_from_slice(b" Tj\n");
+                y += size * 1.2;
+            }
+            content.extend_from_slice(b"ET\n");
+            ([0.0, 0.0, p.width, p.height], parse_color(color)?)
+        }
+        Content::Image { path } => {
+            let (img, _) = crate::tools::watermark::image_xobject(doc, path)?;
+            resources.set("XObject", dictionary! { "Im" => img });
+            let mut ops = String::from("q ");
+            for v in [p.width, 0.0, 0.0, -p.height, 0.0, p.height] {
+                fmt_num(&mut ops, v);
+                ops.push(' ');
+            }
+            ops.push_str("cm /Im Do Q\n");
+            content.extend_from_slice(ops.as_bytes());
+            ([0.0, 0.0, p.width, p.height], [0.0, 0.0, 0.0])
         }
         Content::Text { text, color } => {
             let size = p.height * 0.72;
@@ -181,8 +367,21 @@ fn build_xobject(doc: &mut Document, p: &Placement) -> Result<(ObjectId, [f64; 4
         }
     };
 
-    // Couleur d'encre pour le remplissage (rg) et le trait (RG).
+    // Opacité et mode de fusion, puis couleur d'encre (rg et RG).
     let mut head = String::from("q\n");
+    if p.opacity.is_some_and(|o| o < 1.0) || p.multiply {
+        let mut gs = dictionary! { "Type" => "ExtGState" };
+        if let Some(o) = p.opacity {
+            gs.set("ca", Object::Real(o as f32));
+            gs.set("CA", Object::Real(o as f32));
+        }
+        if p.multiply {
+            gs.set("BM", "Multiply");
+        }
+        let gs = doc.add_object(gs);
+        resources.set("ExtGState", dictionary! { "GS1" => gs });
+        head.push_str("/GS1 gs\n");
+    }
     for op in ["rg", "RG"] {
         for v in color {
             fmt_num(&mut head, v);
@@ -426,7 +625,7 @@ impl Tool for Sign {
             input_mode: InputMode::PerFile,
             accepts: &["pdf"],
             default_suffix: "_signe",
-            path_options: &[],
+            path_options: &["placements.*.content.path"],
         }
     }
 
@@ -489,6 +688,39 @@ impl Tool for Sign {
     }
 }
 
+/// Modifier : l'éditeur de calques (texte, images, formes, dessin,
+/// surlignage). Même moteur que la signature visuelle : les éléments sont
+/// aplatis dans le contenu des pages.
+pub struct Edit;
+
+impl Tool for Edit {
+    type Options = SignOptions;
+
+    fn meta(&self) -> ToolMeta {
+        ToolMeta {
+            id: "edit",
+            category: Category::Edit,
+            input_mode: InputMode::PerFile,
+            accepts: &["pdf"],
+            default_suffix: "_modifie",
+            path_options: &["placements.*.content.path"],
+        }
+    }
+
+    fn validate(&self, options: &SignOptions) -> Result<()> {
+        Sign.validate(options)
+    }
+
+    fn run(
+        &self,
+        inputs: &[InputFile],
+        options: &SignOptions,
+        ctx: &RunContext<'_>,
+    ) -> Result<Vec<Produced>> {
+        Sign.run(inputs, options, ctx)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -514,6 +746,8 @@ mod tests {
                 text: "x".into(),
                 color: "#000000".into(),
             },
+            opacity: None,
+            multiply: false,
         };
         assert!(validate_placement(&base).is_ok());
         for bad in [
@@ -540,6 +774,7 @@ mod tests {
                 content: Content::Svg {
                     svg: "<svg".into(),
                     color: "#000000".into(),
+                    keep_colors: false,
                 },
                 ..base.clone()
             },

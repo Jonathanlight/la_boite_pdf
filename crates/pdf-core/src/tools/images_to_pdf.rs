@@ -76,6 +76,20 @@ fn bad(path: &Path, detail: impl Into<String>) -> Error {
     }
 }
 
+/// Aperçu PNG réduit (côté le plus long ≤ `max` px), pour l'interface.
+pub fn thumbnail_png(path: &Path, max: u32) -> Result<Vec<u8>> {
+    let (_, _, img) = load_image(path)?;
+    let img = if img.width().max(img.height()) > max {
+        img.resize(max, max, image::imageops::FilterType::Triangle)
+    } else {
+        img
+    };
+    let mut png = Vec::new();
+    img.write_to(&mut Cursor::new(&mut png), ImageFormat::Png)
+        .map_err(|e| bad(path, e.to_string()))?;
+    Ok(png)
+}
+
 fn load_image(path: &Path) -> Result<(Vec<u8>, Option<ImageFormat>, DynamicImage)> {
     let ext = path
         .extension()
