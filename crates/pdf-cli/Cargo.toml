@@ -1,0 +1,27 @@
+[package]
+name = "pdf-cli"
+description = "CLI laboitepdf : chaque outil de La Boîte PDF en ligne de commande"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "laboitepdf"
+path = "src/main.rs"
+
+[dependencies]
+pdf-core.workspace = true
+clap.workspace = true
+serde_json.workspace = true
+zeroize.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+lopdf.workspace = true
+
+[lints]
+workspace = true

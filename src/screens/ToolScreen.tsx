@@ -1,0 +1,265 @@
+/**
+ * Écran commun à tous les outils : dépôt de fichiers, miniatures, aperçu,
+ * réglages à droite, sortie et file de tâches.
+ */
+import { open } from "@tauri-apps/plugin-dialog";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+
+import { Dropzone, useFileDrop } from "@/components/Dropzone";
+import { Icon, ICONS } from "@/components/Icon";
+import { JobQueue } from "@/components/JobQueue";
+import { PageGrid } from "@/components/PageGrid";
+import { PageThumb } from "@/components/PageThumb";
+import { bridge, isErrorPayload, type PdfInfo } from "@/lib/bridge";
+import { forgetDocument } from "@/lib/render";
+import { useJobs } from "@/stores/jobs";
+import { usePasswords } from "@/stores/passwords";
+import { baseName, useUi } from "@/stores/ui";
+import { CATALOG, isAvailable } from "@/tools/catalog";
+import { ROTATE_DEFAULTS, RotateOptions, type RotateOptionsValue } from "@/tools/rotate/RotateOptions";
+
+interface FileItem {
+  path: string;
+  info?: PdfInfo;
+  error?: string;
+  skipped?: boolean;
+}
+
+/** Interroge Rust ; demande le mot de passe si besoin, jusqu'à succès ou abandon. */
+async function inspect(path: string): Promise<FileItem> {
+  let wrong = false;
+  for (;;) {
+    const password = usePasswords.getState().get(path);
+    try {
+      const info = await bridge.inspectPdf(password !== undefined ? { path, password } : { path });
+      return { path, info };
+    } catch (e) {
+      if (!isErrorPayload(e)) return { path, error: "internal" };
+      if (e.code !== "password_required" && e.code !== "wrong_password") return { path, error: e.code };
+      wrong = wrong || e.code === "wrong_password";
+      const answer = await usePasswords.getState().request(path, wrong);
+      if (answer === null) return { path, skipped: true, error: "password_required" };
+      wrong = true;
+    }
+  }
+}
+
+export function ToolScreen({ toolId }: { toolId: string }) {
+  const { t } = useTranslation();
+  const { go, addRecent } = useUi();
+  const addJob = useJobs((s) => s.add);
+  const entry = CATALOG.find((x) => x.id === toolId);
+  const available = isAvailable(toolId);
+  const accepts = ["pdf"];
+
+  const [files, setFiles] = useState<FileItem[]>([]);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [options, setOptions] = useState<RotateOptionsValue>(ROTATE_DEFAULTS);
+  const [outputDir, setOutputDir] = useState<string | null>(null);
+  const [suffix, setSuffix] = useState("_pivote");
+  const [submitError, setSubmitError] = useState<string | null>(null);
+
+  const known = useRef(new Set<string>());
+  useEffect(() => {
+    known.current = new Set(files.map((f) => f.path));
+  }, [files]);
+
+  const addFiles = useCallback(
+    (paths: string[]) => {
+      const fresh = [...new Set(paths)].filter((p) => !known.current.has(p));
+      if (fresh.length === 0) return;
+      fresh.forEach((p) => known.current.add(p));
+      setFiles((prev) => [...prev, ...fresh.map((path) => ({ path }))]);
+      setSelected((s) => s ?? fresh[0] ?? null);
+      // Inspection séquentielle : une seule demande de mot de passe à la fois.
+      void (async () => {
+        for (const p of fresh) {
+          addRecent(p);
+          const item = await inspect(p);
+          setFiles((cur) => cur.map((f) => (f.path === p ? item : f)));
+        }
+      })();
+    },
+    [addRecent],
+  );
+
+  const { hovering, rejected, choose } = useFileDrop(accepts, addFiles);
+
+  const ready = files.filter((f) => f.info);
+  const selectedItem = files.find((f) => f.path === selected) ?? files[0];
+
+  const run = async () => {
+    setSubmitError(null);
+    try {
+      const inputs = ready.map((f) => {
+        const password = usePasswords.getState().get(f.path);
+        return password !== undefined ? { path: f.path, password } : { path: f.path };
+      });
+      const id = await bridge.submitJob(toolId, inputs, options, { dir: outputDir, suffix });
+      addJob(id, toolId, ready.map((f) => f.path), true);
+    } catch (e) {
+      setSubmitError(isErrorPayload(e) ? t(`errors.${e.code}`, { defaultValue: e.message }) : String(e));
+    }
+  };
+
+  const remove = (path: string) => {
+    forgetDocument(path);
+    setFiles((prev) => prev.filter((f) => f.path !== path));
+  };
+
+  return (
+    <div className="flex min-w-0 flex-1 flex-col">
+      <header className="flex h-14 shrink-0 items-center gap-3 border-b border-line bg-surface px-4">
+        <button
+          type="button"
+          aria-label={t("nav.back")}
+          onClick={() => {
+            go({ name: "home" });
+          }}
+          className="flex size-9 items-center justify-center rounded-lg hover:bg-sunken"
+        >
+          <Icon d={ICONS.back} />
+        </button>
+        {entry && <Icon d={entry.icon} className="text-accent-text" />}
+        <div className="flex flex-col">
+          <h1 className="text-[15px] font-semibold">{t(`tools.${toolId}.name`)}</h1>
+          <p className="text-xs text-subtle">{t(`tools.${toolId}.description`)}</p>
+        </div>
+      </header>
+
+      {!available ? (
+        <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center">
+          <span className="flex size-14 items-center justify-center rounded-2xl bg-sunken text-muted">
+            <Icon d={entry?.icon ?? ICONS.file} size={26} />
+          </span>
+          <p className="text-lg font-semibold">{t(`tools.${toolId}.name`)}</p>
+          <p className="max-w-sm text-sm text-muted">{t("tool.unavailable", { n: entry?.milestone ?? 0 })}</p>
+        </div>
+      ) : (
+        <div className="flex min-h-0 flex-1">
+          <section className="flex min-w-0 flex-1 flex-col">
+            {files.length === 0 ? (
+              <div className="flex flex-1 p-8">
+                <Dropzone accepts={accepts} hovering={hovering} rejected={rejected} onChoose={() => void choose()} />
+              </div>
+            ) : (
+              <>
+                <div className="flex shrink-0 flex-col gap-2 border-b border-line px-6 pt-4 pb-3">
+                  <div className="flex items-center">
+                    <h2 className="text-sm font-semibold">{t("files.title", { count: files.length })}</h2>
+                    <button type="button" onClick={() => void choose()} className="ml-auto flex items-center gap-1 text-[13px] font-medium text-accent-text hover:underline">
+                      <Icon d={ICONS.plus} size={14} />
+                      {t("files.add_more")}
+                    </button>
+                    <button type="button" onClick={() => { files.forEach((f) => { forgetDocument(f.path); }); setFiles([]); }} className="ml-4 text-[13px] text-subtle hover:text-ink">
+                      {t("files.clear")}
+                    </button>
+                  </div>
+                  <ul className={`flex gap-3 overflow-x-auto pb-1 ${hovering ? "rounded-xl outline-2 outline-dashed outline-accent" : ""}`}>
+                    {files.map((f) => (
+                      <li key={f.path} className="group relative shrink-0">
+                        <button
+                          type="button"
+                          aria-pressed={selectedItem?.path === f.path}
+                          aria-label={t("files.preview", { name: baseName(f.path) })}
+                          onClick={() => { setSelected(f.path); }}
+                          className={`flex w-[124px] flex-col items-center gap-1.5 rounded-xl border p-2 transition-colors ${
+                            selectedItem?.path === f.path ? "border-accent bg-accent-soft" : "border-transparent hover:bg-sunken"
+                          }`}
+                        >
+                          {f.info ? (
+                            <PageThumb path={f.path} page={1} width={72} />
+                          ) : (
+                            <div className={`flex h-[102px] w-[72px] items-center justify-center rounded-[3px] ${f.error ? "bg-danger-soft text-danger" : "animate-pulse bg-sunken"}`}>
+                              {f.error && <Icon d={f.skipped ? ICONS.lock : ICONS.alert} size={20} />}
+                            </div>
+                          )}
+                          <span className="w-full truncate text-center text-xs font-medium" title={f.path}>{baseName(f.path)}</span>
+                          <span className={`text-[11px] ${f.error ? "text-danger" : "text-subtle"}`}>
+                            {f.info
+                              ? f.info.encrypted
+                                ? `${t("files.locked")} · ${t("files.pages", { count: f.info.page_count })}`
+                                : t("files.pages", { count: f.info.page_count })
+                              : f.error
+                                ? t(`errors.${f.error}`)
+                                : "…"}
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          aria-label={t("files.remove", { name: baseName(f.path) })}
+                          onClick={() => { remove(f.path); }}
+                          className="absolute top-1 right-1 flex size-6 items-center justify-center rounded-full bg-surface text-muted opacity-0 shadow-card transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
+                        >
+                          <Icon d={ICONS.close} size={12} />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+                <div className="min-h-0 flex-1 bg-canvas">
+                  {selectedItem?.info && (
+                    <PageGrid key={selectedItem.path} path={selectedItem.path} pageCount={selectedItem.info.page_count} thumbWidth={120} />
+                  )}
+                </div>
+              </>
+            )}
+          </section>
+
+          <aside aria-label={t("tool.options")} className="flex w-[320px] shrink-0 flex-col gap-6 overflow-y-auto border-l border-line bg-surface p-5">
+            <div className="flex flex-col gap-4">
+              <h2 className="text-sm font-semibold">{t("tool.options")}</h2>
+              {toolId === "rotate" && <RotateOptions value={options} onChange={setOptions} />}
+            </div>
+
+            <div className="flex flex-col gap-3 border-t border-line pt-5">
+              <h2 className="text-sm font-semibold">{t("tool.output")}</h2>
+              <div className="flex items-center gap-2 text-[13px]">
+                <Icon d={ICONS.folder} size={15} className="shrink-0 text-subtle" />
+                <span className="truncate" title={outputDir ?? undefined}>{outputDir ? baseName(outputDir) : t("tool.output_same")}</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    void open({ directory: true }).then((d) => {
+                      if (typeof d === "string") setOutputDir(d);
+                    });
+                  }}
+                  className="ml-auto shrink-0 text-[13px] font-medium text-accent-text hover:underline"
+                >
+                  {t("tool.output_change")}
+                </button>
+              </div>
+              <label className="flex items-center gap-2 text-[13px]">
+                <span className="text-muted">{t("tool.suffix")}</span>
+                <input
+                  value={suffix}
+                  onChange={(e) => { setSuffix(e.target.value); }}
+                  className="h-8 min-w-0 flex-1 rounded-lg border border-line-strong bg-surface px-2.5 outline-none focus:border-accent"
+                />
+              </label>
+              <p className="flex items-center gap-1.5 text-xs text-subtle">
+                <Icon d={ICONS.shield} size={13} className="text-success" />
+                {t("tool.never_overwrite")}
+              </p>
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <button
+                type="button"
+                disabled={ready.length === 0}
+                onClick={() => void run()}
+                className="h-11 rounded-[10px] bg-accent text-sm font-semibold text-on-accent transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                {t("tool.run", { tool: t(`tools.${toolId}.name`), count: ready.length })}
+              </button>
+              {submitError && <p role="alert" className="text-xs text-danger">{submitError}</p>}
+            </div>
+
+            <JobQueue toolId={toolId} />
+          </aside>
+        </div>
+      )}
+    </div>
+  );
+}

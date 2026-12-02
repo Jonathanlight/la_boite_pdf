@@ -1,0 +1,28 @@
+# Fixtures de test
+
+Les fixtures synthétiques se régénèrent avec :
+
+```sh
+cargo run -p pdf-core --example gen_fixtures
+```
+
+| Fichier | Contenu | Utilisé par |
+|---|---|---|
+| `simple.pdf` | 3 pages A4, texte « Page n » et un cadre | tous |
+| `orientations.pdf` | portrait, paysage, portrait | sélection portrait/paysage |
+| `inherited-rotate.pdf` | `/Rotate 90` hérité du nœud `/Pages` | rotation |
+| `pages-500.pdf` | 500 pages | lots, performance |
+| `encrypted-aes256.pdf` | AES-256, utilisateur `secret`, propriétaire `owner` | mots de passe |
+| `corrupted.pdf` | `simple.pdf` tronqué, avec des octets parasites | robustesse |
+| `not-a-pdf.pdf` | fichier texte portant l'extension `.pdf` | robustesse |
+
+Fixtures à ajouter au jalon qui en a besoin. Ce sont de vrais fichiers, pas
+des imitations synthétiques :
+
+| Fichier | Jalon | Exigence |
+|---|---|---|
+| `scanned.pdf` | J5 (OCR) | vraie numérisation, avec un léger angle |
+| `form.pdf` | J6 | AcroForm : texte, cases, radio, liste, champ de signature vide |
+| `signed.pdf` | J1/J2 | signature PAdES valide (produite par un outil tiers) |
+| `rtl.pdf` | J7 | arabe ou hébreu, polices incorporées |
+| `cjk.pdf` | J7 | chinois ou japonais, police CID |

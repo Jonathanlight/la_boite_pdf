@@ -1,0 +1,175 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+
+/*
+ * Jetons de design. Le thème suit le système, sauf si l'utilisateur force
+ * `data-theme="light"` ou `"dark"` sur <html>.
+ */
+:root {
+  --bg: #f6f6f3;
+  --sidebar: #eeeeea;
+  --surface: #ffffff;
+  --surface-2: #fafaf8;
+  --sunken: #e6e6e1;
+  --border: #e3e3de;
+  --border-strong: #d4d4cd;
+  --text: #17181c;
+  --muted: #55575f;
+  --subtle: #6b6d75;
+  --accent: #3346d3;
+  --accent-hover: #2535a8;
+  --accent-soft: #e9ecfc;
+  --accent-text: #3346d3;
+  --on-accent: #ffffff;
+  --feature: #17181c;
+  --feature-muted: #c3c6d0;
+  --success: #1a6a43;
+  --success-soft: #e4f3ea;
+  --danger: #a32d2d;
+  --danger-soft: #fbe6e6;
+  --warning: #8a5208;
+  --warning-soft: #fcefdd;
+  --canvas: #e9e9e4;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.06), 0 4px 16px rgb(0 0 0 / 0.04);
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #131418;
+    --sidebar: #16171c;
+    --surface: #1d1f25;
+    --surface-2: #22242b;
+    --sunken: #20222a;
+    --border: #2a2c34;
+    --border-strong: #3a3d46;
+    --text: #ecedf1;
+    --muted: #b1b4bd;
+    --subtle: #a3a6b0;
+    --accent: #5a6cf0;
+    --accent-hover: #7180f3;
+    --accent-soft: #252a4a;
+    --accent-text: #a9b2f7;
+    --on-accent: #ffffff;
+    --feature: #22242c;
+    --feature-muted: #b9bcc6;
+    --success: #7fd3a6;
+    --success-soft: #19372a;
+    --danger: #f2a3a3;
+    --danger-soft: #3d2020;
+    --warning: #f2c27a;
+    --warning-soft: #3a2c16;
+    --canvas: #0f1013;
+    --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px rgb(0 0 0 / 0.3);
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme="dark"] {
+  --bg: #131418;
+  --sidebar: #16171c;
+  --surface: #1d1f25;
+  --surface-2: #22242b;
+  --sunken: #20222a;
+  --border: #2a2c34;
+  --border-strong: #3a3d46;
+  --text: #ecedf1;
+  --muted: #b1b4bd;
+  --subtle: #a3a6b0;
+  --accent: #5a6cf0;
+  --accent-hover: #7180f3;
+  --accent-soft: #252a4a;
+  --accent-text: #a9b2f7;
+  --on-accent: #ffffff;
+  --feature: #22242c;
+  --feature-muted: #b9bcc6;
+  --success: #7fd3a6;
+  --success-soft: #19372a;
+  --danger: #f2a3a3;
+  --danger-soft: #3d2020;
+  --warning: #f2c27a;
+  --warning-soft: #3a2c16;
+  --canvas: #0f1013;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px rgb(0 0 0 / 0.3);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --font-sans: "Inter Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --color-bg: var(--bg);
+  --color-sidebar: var(--sidebar);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-sunken: var(--sunken);
+  --color-line: var(--border);
+  --color-line-strong: var(--border-strong);
+  --color-ink: var(--text);
+  --color-muted: var(--muted);
+  --color-subtle: var(--subtle);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-text: var(--accent-text);
+  --color-on-accent: var(--on-accent);
+  --color-feature: var(--feature);
+  --color-feature-muted: var(--feature-muted);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-canvas: var(--canvas);
+  --shadow-card: var(--shadow);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-feature-settings: "cv11", "ss01";
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+
+input,
+textarea,
+[data-selectable] {
+  user-select: text;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.animate-in {
+  animation: fade-in 180ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -1,0 +1,225 @@
+# Architecture de La Boîte PDF
+
+Application de bureau de traitement de PDF, 100 % locale. Aucun fichier ne
+quitte la machine, et aucun appel réseau n'a lieu sans action explicite de
+l'utilisateur.
+
+## Vue d'ensemble
+
+```
+┌───────────────────────── webview (React) ──────────────────────────┐
+│  Écrans d'outils · Visionneuse pdf.js · Calques (signature, édition) │
+│  Zustand (état) · i18next (FR/EN)                                    │
+└──────────────┬───────────────────────────────▲───────────────────────┘
+               │ invoke (commandes)            │ événements « job-event »
+┌──────────────▼───────────────────────────────┴───────────────────────┐
+│ src-tauri  : commandes, état de l'app, détection des composants,      │
+│              lecture par plages pour pdf.js, cycle de vie (purge tmp) │
+└──────┬──────────────────────────┬────────────────────────────────────┘
+       │                          │
+┌──────▼───────────┐     ┌────────▼────────┐      ┌─────────────────────┐
+│ crates/pdf-core  │     │ crates/sign-vault│      │ crates/pdf-cli      │
+│ outils, file de  │     │ coffre chiffré   │      │ binaire `laboitepdf`│
+│ tâches, sorties  │     │ AES-256-GCM +    │      │ (même pdf-core)     │
+│ lopdf · PDFium   │     │ trousseau système│      └─────────────────────┘
+└──────┬───────────┘     └─────────────────┘
+       │ processus séparés
+┌──────▼──────────────────────────────────────────┐
+│ Composants : qpdf · Tesseract · LibreOffice      │
+└─────────────────────────────────────────────────┘
+```
+
+`pdf-core` et `sign-vault` ne dépendent pas de Tauri : ils se testent seuls
+et sont partagés par l'app et la CLI.
+
+## Contrat d'un outil
+
+```rust
+pub trait Tool: Send + Sync + 'static {
+    type Options: Serialize + DeserializeOwned + Default + Send + Sync;
+    fn meta(&self) -> ToolMeta;                       // id, catégorie, mode, suffixe
+    fn validate(&self, options: &Self::Options) -> Result<()>;
+    fn run(&self, inputs: &[InputFile], options: &Self::Options,
+           ctx: &RunContext<'_>) -> Result<Vec<Produced>>;
+}
+```
+
+Écart assumé par rapport à la signature `run(inputs, options, progress, cancel)`
+du cahier des charges : `progress` et `cancel` sont regroupés dans
+`RunContext`, qui fournit aussi `scratch`, le dossier temporaire de
+l'exécution. On peut ainsi ajouter un élément de contexte sans modifier
+chaque outil.
+
+- **Options en JSON** : `DynTool` (implémenté automatiquement pour chaque
+  `Tool`) manipule les options sous forme de `serde_json::Value`. C'est ce
+  qu'utilisent la file de tâches, la CLI et, plus tard, les flux de travail.
+- **Un outil n'écrit jamais à sa destination finale.** Il écrit dans
+  `ctx.scratch` et renvoie des `Produced { path, file_name, warnings }`.
+  C'est `output::finalize` qui place le fichier, ce qui garantit des règles
+  identiques pour tous les outils :
+  - aucun écrasement : on réserve le nom de façon atomique (`create_new`),
+    puis on ajoute ` (2)`, ` (3)`… en cas de collision ;
+  - un suffixe configurable, nettoyé des séparateurs de chemin ;
+  - un dossier de sortie configurable (par défaut, à côté de l'original).
+- **Registre** : `pdf_core::tools::registry()` / `find(id)`. L'`id` d'un
+  outil sert à la fois de nom de commande CLI, de clé de flux de travail et
+  de clé de traduction.
+
+## File de tâches (`pdf_core::jobs`)
+
+Écart assumé : la file vit dans `pdf-core` et non dans `src-tauri`, pour être
+testée sans interface et réutilisée par la CLI. `src-tauri` se contente de
+relayer les événements à la webview.
+
+- Le pool de threads est un `rayon::ThreadPool`, avec un thread par cœur
+  par défaut.
+- Le mode `PerFile` exécute une sous-tâche par fichier, en parallèle ;
+  l'échec d'un fichier n'arrête pas le lot. Le mode `All` (fusion, par
+  exemple) exécute une seule sous-tâche.
+- Les événements sont `TaskStarted`, `TaskProgress`, `TaskSucceeded`,
+  `TaskFailed { error: { code, message } }` et `JobFinished`.
+- L'annulation passe par un `CancelToken` partagé : l'outil appelle
+  `ctx.cancel.check()` entre deux unités de travail, et les sous-tâches pas
+  encore démarrées ne démarrent pas.
+- Les options sont validées *avant* la mise en file : des options invalides
+  produisent une erreur immédiate et aucune tâche.
+- Le dossier temporaire de chaque sous-tâche est supprimé à la fin de
+  celle-ci.
+
+## Erreurs
+
+`pdf_core::Error` porte un `code()` stable (`malformed_pdf`,
+`password_required`…), que l'interface traduit, et un message français pour
+la CLI et les journaux. Règles :
+
+- aucun `unwrap()` dans le code applicatif : le lint
+  `clippy::unwrap_used = deny` est actif sur tout le workspace, et seuls les
+  tests l'autorisent ;
+- un PDF malformé produit `MalformedPdf`, jamais une panique (testé sur
+  `corrupted.pdf` et `not-a-pdf.pdf`) ;
+- aucune erreur ne contient de mot de passe.
+
+## Mots de passe de documents
+
+- `Password` efface la mémoire à sa libération (`zeroize`), masque sa valeur
+  dans `Debug` et n'implémente pas `Serialize`. Un `InputFile` sérialisé
+  (flux de travail exporté, journal) ne peut donc pas contenir de mot de
+  passe.
+- La CLI lit le mot de passe sur l'entrée standard (`--password-stdin`),
+  jamais en argument, car les arguments sont visibles dans `ps`.
+- Un test vérifie qu'un mot de passe ne réapparaît ni dans les erreurs, ni
+  dans `Debug`, ni dans le JSON, ni dans la sortie de la CLI avec
+  `LABOITEPDF_LOG=trace`.
+
+## Fichiers volumineux
+
+- **Visionneuse** : pdf.js lit le fichier par blocs de 1 Mo via la commande
+  `read_pdf_range` (avec `disableAutoFetch`), pour qu'un PDF de plusieurs
+  centaines de Mo ne soit jamais copié en entier dans la webview. Sous 4 Mo,
+  le fichier est lu d'un coup.
+- **Traitements** : `lopdf` charge le document entier en mémoire. C'est
+  acceptable pour la plupart des outils, mais c'est une limite connue (voir
+  « Limites »).
+- **Miniatures et visionneuse** : seules les pages visibles sont montées
+  (`@tanstack/react-virtual`) et rendues à la demande. Les miniatures sont
+  mises en cache (400 au plus, URL blob révoquées à l'éviction), de même que
+  les documents ouverts (6 au plus).
+
+## Dossiers temporaires
+
+`TempWorkspace` crée `<cache de l'app>/tmp/laboitepdf-session-XXXX`, qui est
+supprimé à la fermeture (`RunEvent::Exit`) ou à la fin d'une commande CLI. Au
+démarrage, les dossiers de session orphelins (plantage, arrêt forcé) sont
+purgés.
+
+## Coffre des signatures (`sign-vault`)
+
+- La clé maîtresse AES-256 est générée au premier lancement et conservée
+  dans le trousseau du système (crate `keyring` : Keychain, Credential
+  Manager, Secret Service).
+- Disposition sur disque : `index.lbpv` (métadonnées : noms, types, dates,
+  ordre) et `items/<uuid>.lbpv` (contenu SVG ou certificat), tous chiffrés.
+- Format d'un fichier : `LBPV` | version | nonce de 96 bits | texte chiffré
+  + étiquette. L'AAD lie chaque fichier à son identifiant, si bien qu'échanger
+  deux fichiers fait échouer le déchiffrement.
+- Les écritures sont atomiques (fichier voisin, `fsync`, puis renommage).
+  Seules des données déjà chiffrées sont écrites.
+- La suppression écrase le fichier par des octets aléatoires avant de le
+  retirer. Sur SSD, cela ne garantit pas l'effacement physique ; c'est le
+  chiffrement qui protège réellement le contenu.
+- Prévu au J1 : verrouillage (Touch ID, Windows Hello, mot de passe),
+  export/import chiffré par mot de passe et attributs des signatures.
+
+## Composants externes
+
+Ils sont détectés au démarrage (`src-tauri/src/sidecars.rs`), d'abord dans
+`<ressources>/sidecars/<id>/`, puis dans le PATH, puis dans les emplacements
+usuels. Un composant absent désactive les outils qui en dépendent, avec une
+explication. La décision du 2026-12-02 est de **tout embarquer**
+(LibreOffice, Tesseract, qpdf, PDFium) dans les installeurs ; le packaging
+correspondant arrive au J9.
+
+PDFium est chargé dynamiquement (`pdf_core::raster`, fonctionnalité
+`pdfium`), dans cet ordre : ressources de l'app, `LABOITEPDF_PDFIUM_DIR`,
+dossier de l'exécutable, puis `vendor/pdfium/` (développement, via
+`scripts/fetch-pdfium.sh`).
+
+## Noms
+
+| Élément | Valeur |
+|---|---|
+| Nom affiché | La Boîte PDF |
+| Identifiant de bundle | `com.jonathanlight.laboitepdf` |
+| CLI | `laboitepdf` (crate `pdf-cli`) |
+| Binaire interne de l'app | `laboitepdf-app` : deux binaires d'un même workspace ne peuvent pas porter le même nom ; ce nom n'est pas visible par l'utilisateur, l'app s'affiche « La Boîte PDF » |
+
+## Sécurité de la webview
+
+La CSP est stricte : `default-src 'self'`, sans aucune origine distante, et
+`'wasm-unsafe-eval'` seulement pour les décodeurs d'images de pdf.js.
+L'option `isEvalSupported` de pdf.js est désactivée. Les ressources de
+pdf.js (polices standard, CMaps, WASM, profils ICC) sont copiées dans
+`public/pdfjs` au moment du build. Les permissions Tauri se limitent aux
+dialogues ouvrir/enregistrer et à « Afficher dans le dossier ».
+
+`read_pdf_range` n'accepte que des chemins `.pdf` vers des fichiers
+existants, par blocs de 8 Mo au plus. Limite connue : il ne vérifie pas que
+le fichier a été choisi par l'utilisateur. Une liste blanche alimentée par
+les dialogues et le glisser-déposer est prévue au J1.
+
+## Tests
+
+| Niveau | Où | Contenu |
+|---|---|---|
+| Unitaires | `crates/*/src` | plages de pages, sorties, crypto, mots de passe |
+| Intégration cœur | `crates/pdf-core/tests/core.rs` | chiffré, corrompu, rotation héritée, file de tâches (isolation des erreurs, pas d'écrasement, purge) |
+| Visuel | `crates/pdf-core/tests/pdfium.rs` | rendu PDFium avant/après, comparaison au pixel près |
+| Coffre | `crates/sign-vault/tests/vault.rs` | rien en clair sur le disque, illisible sans clé, fichiers échangés rejetés |
+| CLI | `crates/pdf-cli/tests/cli.rs` | vrai binaire, `qpdf --check` sur les sorties, mot de passe jamais affiché |
+| Front | `src/**/*.test.ts` | réducteur de la file de tâches |
+
+## Interface
+
+- Écrans : accueil (catalogue filtrable et recherche ⌘K), écran d'outil
+  commun (dépôt, fichiers, aperçu, réglages, sortie, tâches) et ouverture
+  d'un PDF (point d'entrée de « Signer »).
+- Thèmes clair et sombre définis par des jetons CSS : le thème suit le
+  système, ou un choix forcé enregistré dans les préférences.
+- Les PDF protégés déclenchent une modale `<dialog>` (focus piégé, Échap).
+  Le mot de passe reste en mémoire pour la session et n'est jamais
+  persisté.
+- Les outils pas encore implémentés apparaissent grisés, avec leur jalon.
+
+En CI, `LABOITEPDF_REQUIRE_PDFIUM=1` et `LABOITEPDF_REQUIRE_QPDF=1` font
+échouer les tests si PDFium ou qpdf manquent, au lieu de les ignorer.
+
+## Limites connues (J0)
+
+- `lopdf` charge le document entier en mémoire. Pour des PDF de plusieurs
+  Go, il faudra un traitement en flux (via qpdf ou PDFium selon l'outil),
+  à évaluer au J3 avec les mesures de performance.
+- Un outil qui réécrit un PDF chiffré produit une sortie **non chiffrée**,
+  signalée par l'avertissement `output_not_encrypted`. Le rechiffrement
+  automatique via qpdf arrive au J4.
+- La sortie ZIP pour les résultats multiples arrive au J3, avec « Diviser »,
+  premier outil qui produit plusieurs fichiers.
