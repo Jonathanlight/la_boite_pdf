@@ -41,10 +41,12 @@ $qexe = Get-ChildItem -Recurse "$Tmp\qpdf" -Filter qpdf.exe | Select-Object -Fir
 Copy-Item -Recurse (Split-Path -Parent $qexe.Directory.FullName) "$Out\sidecars\qpdf"
 & "$Out\sidecars\qpdf\bin\qpdf.exe" --version | Select-Object -First 1
 
-# Tesseract : installeur UB Mannheim (Apache-2.0), installation silencieuse
-# dans un dossier temporaire, puis copie.
+# Tesseract : installeur UB Mannheim (Apache-2.0), extrait avec 7-Zip
+# (aucune installation).
 Fetch "https://github.com/UB-Mannheim/tesseract/releases/download/v5.4.0.20240606/tesseract-ocr-w64-setup-5.4.0.20240606.exe" "$Tmp\tess.exe" "c885fff6998e0608ba4bb8ab51436e1c6775c2bafc2559a19b423e18678b60c9"
-Start-Process -Wait -FilePath "$Tmp\tess.exe" -ArgumentList "/S", "/D=$Tmp\tesseract"
+& 7z x "$Tmp\tess.exe" "-o$Tmp\tesseract" -y | Out-Null
+if ($LASTEXITCODE -ne 0) { throw "extraction de Tesseract impossible" }
+Remove-Item -Recurse -Force "$Tmp\tesseract\`$PLUGINSDIR" -ErrorAction SilentlyContinue
 Copy-Item -Recurse "$Tmp\tesseract" "$Out\sidecars\tesseract"
 Remove-Item -Recurse -Force "$Out\sidecars\tesseract\tessdata\*" -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force "$Out\sidecars\tesseract\tessdata" | Out-Null

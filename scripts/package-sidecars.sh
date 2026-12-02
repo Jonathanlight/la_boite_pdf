@@ -73,6 +73,44 @@ fetch "https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/$TESSDATA_C
 fetch "https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/$TESSDATA_COMMIT/osd.traineddata" "$TMP/tessdata/osd.traineddata" 9cf5d576fcc47564f11265841e5ca839001e7e6f38ff7f7aacf46d15a96b00ff
 
 # Copie un exécutable Mach-O et ses bibliothèques non système dans
+# DEST/lib (dylibbundler réécrit les chemins, @rpath compris), puis
+# signature ad hoc (remplacée par celle de l'app à l'empaquetage).
+bundle_macho() { # exécutable dossier
+  local exe="$1" dest="$2"
+  command -v dylibbundler >/dev/null || brew install dylibbundler
+  mkdir -p "$dest/lib"
+  cp "$exe" "$dest/" && chmod u+w "$dest/$(basename "$exe")"
+  dylibbundler -of -b -cd -x "$dest/$(basename "$exe")" -d "$dest/lib" -p @executable_path/lib/ >/dev/null
+  codesign --force --sign - "$dest/lib/"* "$dest/$(basename "$exe")"
+}
+
+case "$PLATFORM" in
+  mac-*) PDFIUM=mac-univ ;;
+  linux-x64) PDFIUM=linux-x64 ;;
+esac
+"$ROOT/scripts/fetch-pdfium.sh" "$PDFIUM"
+cp "$ROOT/vendor/pdfium/$PDFIUM/lib/"libpdfium.* "$OUT/pdfium/"
+cp "$ROOT/vendor/pdfium/$PDFIUM/LICENSE" "$OUT/licenses/PDFium.txt"
+
+# qpdf : binaires officiels.
+case "$PLATFORM" in
+  mac-arm64) Q=qpdf-$QPDF-bin-macos-arm64.zip; QH=62e46987a30ea167cbc530ccb22690aec3d8c812ed09979a941bcee92e504b79 ;;
+  mac-x64) Q=qpdf-$QPDF-bin-macos-x86_64.zip; QH=dd3b01f4414d198529bb0f13bba59c2f016a328bb3506695087a96fb80fc1481 ;;
+  linux-x64) Q=qpdf-$QPDF-bin-linux-x86_64.zip; QH=db367d897829f22c4198ce1094143c9d467bd6ee7dfabc44ba6f02056b24f8b1 ;;
+esac
+fetch "https://github.com/qpdf/qpdf/releases/download/v$QPDF/$Q" "$TMP/qpdf.zip" "$QH"
+mkdir -p "$TMP/qpdf" && unzip -q "$TMP/qpdf.zip" -d "$TMP/qpdf"
+QDIR="$(dirname "$(dirname "$(find "$TMP/qpdf" -type f -name qpdf -path '*/bin/*' | head -1)")")"
+cp -R "$QDIR" "$OUT/sidecars/qpdf"
+find "$OUT/sidecars/qpdf" -name 'LICENSE*' -maxdepth 3 -exec cp {} "$OUT/licenses/qpdf.txt" \; || true
+
+# Données de langue Tesseract (tessdata_fast, Apache-2.0).
+mkdir -p "$TMP/tessdata"
+fetch "https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/$TESSDATA_COMMIT/eng.traineddata" "$TMP/tessdata/eng.traineddata" 7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2
+fetch "https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/$TESSDATA_COMMIT/fra.traineddata" "$TMP/tessdata/fra.traineddata" ced037562e8c80c13122dece28dd477d399af80911a28791a66a63ac1e3445ca
+fetch "https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/$TESSDATA_COMMIT/osd.traineddata" "$TMP/tessdata/osd.traineddata" 9cf5d576fcc47564f11265841e5ca839001e7e6f38ff7f7aacf46d15a96b00ff
+
+# Copie un exécutable Mach-O et ses bibliothèques non système dans
 # DEST/lib, en réécrivant les chemins (@executable_path/lib).
 bundle_macho() { # exécutable dossier
   local exe="$1" dest="$2"
