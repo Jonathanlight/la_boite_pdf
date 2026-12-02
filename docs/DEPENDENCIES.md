@@ -73,6 +73,7 @@ ultérieure, mais pas une compromission antérieure à ce relevé.
 | i18next / react-i18next | 27.2.10 / 18.0.3 | MIT | traductions FR/EN |
 | @tanstack/react-virtual | 3.14.31 | MIT | grilles de miniatures virtualisées |
 | @tauri-apps/api, plugin-dialog, plugin-opener | 2.x | MIT OR Apache-2.0 | pont vers Rust |
+| @fontsource-variable/inter | 5.3.0 | OFL-1.1 | police Inter embarquée (aucun chargement réseau) |
 | tailwindcss / @tailwindcss/vite | 4.3.5 | MIT | styles |
 | vite | 8.4.1 | MIT | build |
 | typescript | 5.9.3 | Apache-2.0 | TypeScript 7 existe, mais typescript-eslint exige < 6.1 |

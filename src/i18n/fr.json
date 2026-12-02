@@ -1,5 +1,8 @@
 {
-  "app": { "name": "La Boîte PDF", "tagline": "Vos PDF, traités sur votre ordinateur. Rien ne sort." },
+  "app": {
+    "name": "La Boîte PDF",
+    "tagline": "Vos PDF, traités sur votre ordinateur. Rien ne sort."
+  },
   "categories": {
     "all": "Tout",
     "workflow": "Flux de travail",
@@ -11,13 +14,134 @@
     "intelligence": "Intelligence"
   },
   "tools": {
-    "rotate": { "name": "Faire pivoter", "description": "Tourner tout ou partie des pages de 90, 180 ou 270°." }
-  },
-  "sidecars": {
-    "title": "Composants",
-    "found": "Disponible",
-    "missing": "Absent : les outils {{tools}} sont désactivés.",
-    "bundled": "fourni avec l'app"
+    "sign": {
+      "name": "Signer",
+      "description": "Dessinez, tapez ou importez votre signature, puis posez-la en un geste."
+    },
+    "workflows": {
+      "name": "Flux de travail",
+      "description": "Enchaîner plusieurs outils et les rejouer sur un lot."
+    },
+    "merge": {
+      "name": "Fusionner",
+      "description": "Plusieurs PDF en un seul."
+    },
+    "split": {
+      "name": "Diviser",
+      "description": "Par plages, par taille, page par page."
+    },
+    "organize": {
+      "name": "Organiser",
+      "description": "Réordonner, supprimer, insérer des pages."
+    },
+    "rotate": {
+      "name": "Faire pivoter",
+      "description": "Tourner tout ou partie des pages."
+    },
+    "page_numbers": {
+      "name": "Numéros de pages",
+      "description": "Position, format et police au choix."
+    },
+    "crop": {
+      "name": "Rogner",
+      "description": "À la souris ou par marges."
+    },
+    "scan": {
+      "name": "Numériser",
+      "description": "Depuis un scanner ou votre téléphone."
+    },
+    "compress": {
+      "name": "Compresser",
+      "description": "Alléger sans perte visible."
+    },
+    "repair": {
+      "name": "Réparer",
+      "description": "Récupérer un PDF endommagé."
+    },
+    "ocr": {
+      "name": "OCR",
+      "description": "Rendre un scan indexable."
+    },
+    "images_to_pdf": {
+      "name": "Images → PDF",
+      "description": "JPG, PNG, WebP, TIFF, HEIC."
+    },
+    "word_to_pdf": {
+      "name": "Word → PDF",
+      "description": "doc, docx, odt."
+    },
+    "powerpoint_to_pdf": {
+      "name": "PowerPoint → PDF",
+      "description": "ppt, pptx, odp."
+    },
+    "excel_to_pdf": {
+      "name": "Excel → PDF",
+      "description": "xls, xlsx, ods."
+    },
+    "html_to_pdf": {
+      "name": "HTML → PDF",
+      "description": "Fichier local ou page web."
+    },
+    "pdf_to_images": {
+      "name": "PDF → images",
+      "description": "Une image par page, ou les images incorporées."
+    },
+    "pdf_to_word": {
+      "name": "PDF → Word",
+      "description": "Paragraphes, styles, tableaux."
+    },
+    "pdf_to_powerpoint": {
+      "name": "PDF → PowerPoint",
+      "description": "Une diapositive par page."
+    },
+    "pdf_to_excel": {
+      "name": "PDF → Excel",
+      "description": "Détection des tableaux."
+    },
+    "pdf_to_pdfa": {
+      "name": "PDF → PDF/A",
+      "description": "Archivage longue durée, avec rapport."
+    },
+    "pdf_to_markdown": {
+      "name": "PDF → Markdown",
+      "description": "Titres, listes, tableaux, liens."
+    },
+    "edit": {
+      "name": "Modifier",
+      "description": "Texte, images, formes, dessin."
+    },
+    "watermark": {
+      "name": "Filigrane",
+      "description": "Texte ou image, en mosaïque."
+    },
+    "forms": {
+      "name": "Formulaires",
+      "description": "Remplir, créer, aplatir."
+    },
+    "protect": {
+      "name": "Protéger",
+      "description": "Mot de passe et permissions, AES-256."
+    },
+    "unlock": {
+      "name": "Déverrouiller",
+      "description": "Retirer une protection dont vous avez le mot de passe."
+    },
+    "redact": {
+      "name": "Censurer",
+      "description": "Supprime vraiment le texte et les pixels."
+    },
+    "compare": {
+      "name": "Comparer",
+      "description": "Différences de texte et superposition visuelle."
+    },
+    "summarize": {
+      "name": "Résumé",
+      "description": "Avec un modèle local (Ollama)."
+    },
+    "translate": {
+      "name": "Traduction",
+      "description": "Avec un modèle local, mise en page conservée."
+    }
   },
   "errors": {
     "io": "Le fichier n'a pas pu être lu ou écrit.",
@@ -35,5 +159,100 @@
   },
   "warnings": {
     "output_not_encrypted": "Le fichier d'origine était protégé ; le fichier produit ne l'est pas."
+  },
+  "home": {
+    "title_all": "Tous les outils",
+    "search": "Rechercher un outil…",
+    "search_label": "Rechercher un outil",
+    "featured": "À la une",
+    "open_pdf": "Ouvrir un PDF",
+    "soon": "Bientôt · J{{n}}",
+    "no_results": "Aucun outil ne correspond à « {{q}} ».",
+    "local_title": "100 % local",
+    "local_body": "Aucun fichier ne quitte cet ordinateur. Aucun compte.",
+    "recents": "Récents",
+    "no_recents": "Les fichiers ouverts apparaîtront ici."
+  },
+  "nav": {
+    "main": "Navigation principale",
+    "back": "Retour à l'accueil",
+    "theme": "Thème",
+    "theme_system": "Système",
+    "theme_light": "Clair",
+    "theme_dark": "Sombre"
+  },
+  "dropzone": {
+    "title": "Déposez vos fichiers ici",
+    "or": "ou",
+    "choose": "Choisir des fichiers",
+    "accepts": "Formats acceptés : {{formats}}",
+    "release": "Relâchez pour ajouter",
+    "rejected": "{{count}} fichier(s) ignoré(s) : format non pris en charge."
+  },
+  "files": {
+    "title": "Fichiers ({{count}})",
+    "remove": "Retirer {{name}}",
+    "clear": "Tout retirer",
+    "pages": "{{count}} pages",
+    "locked": "Protégé",
+    "add_more": "Ajouter",
+    "preview": "Aperçu de {{name}}"
+  },
+  "tool": {
+    "options": "Réglages",
+    "output": "Sortie",
+    "output_dir": "Dossier",
+    "output_same": "À côté de l'original",
+    "output_change": "Changer…",
+    "suffix": "Suffixe",
+    "never_overwrite": "L'original n'est jamais modifié.",
+    "run": "{{tool}} {{count}} fichier(s)",
+    "unavailable": "Cet outil arrive au jalon J{{n}}."
+  },
+  "rotate": {
+    "angle": "Angle",
+    "pages": "Pages",
+    "sel_all": "Toutes",
+    "sel_even": "Paires",
+    "sel_odd": "Impaires",
+    "sel_portrait": "Portrait",
+    "sel_landscape": "Paysage",
+    "sel_ranges": "Plages",
+    "ranges_hint": "Ex. 1-3, 5, 8-"
+  },
+  "jobs": {
+    "title": "Tâches",
+    "empty": "Aucune tâche en cours.",
+    "cancel": "Annuler",
+    "clear": "Effacer les tâches terminées",
+    "queued": "En attente",
+    "running": "En cours",
+    "done": "Terminé",
+    "reveal": "Afficher dans le dossier",
+    "summary": "{{ok}} réussi(s), {{ko}} en échec · {{s}} s",
+    "cancelled": "Annulé"
+  },
+  "viewer": {
+    "title": "Visionneuse",
+    "zoom_in": "Zoom avant",
+    "zoom_out": "Zoom arrière",
+    "fit_width": "Ajuster à la largeur",
+    "page_of": "Page {{n}} sur {{total}}",
+    "pages": "Pages",
+    "loading": "Ouverture…",
+    "close": "Fermer l'aperçu",
+    "sign_soon": "La pose de signature arrive au jalon J1."
+  },
+  "password": {
+    "title": "PDF protégé",
+    "body": "« {{name}} » est protégé par un mot de passe.",
+    "label": "Mot de passe",
+    "wrong": "Mot de passe incorrect.",
+    "submit": "Déverrouiller",
+    "cancel": "Ignorer ce fichier",
+    "note": "Le mot de passe reste en mémoire le temps de la session et n'est jamais enregistré."
+  },
+  "sidecars": {
+    "missing": "Composant absent : {{name}}."
   }
 }

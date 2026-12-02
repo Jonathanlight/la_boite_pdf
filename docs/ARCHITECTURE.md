@@ -120,9 +120,10 @@ la CLI et les journaux. Règles :
 - **Traitements** : `lopdf` charge le document entier en mémoire. C'est
   acceptable pour la plupart des outils, mais c'est une limite connue (voir
   « Limites »).
-- **Miniatures** : elles sont rendues à la demande et virtualisées
-  (`@tanstack/react-virtual`). L'interface arrive après validation des
-  maquettes.
+- **Miniatures et visionneuse** : seules les pages visibles sont montées
+  (`@tanstack/react-virtual`) et rendues à la demande. Les miniatures sont
+  mises en cache (400 au plus, URL blob révoquées à l'éviction), de même que
+  les documents ouverts (6 au plus).
 
 ## Dossiers temporaires
 
@@ -196,6 +197,18 @@ les dialogues et le glisser-déposer est prévue au J1.
 | Coffre | `crates/sign-vault/tests/vault.rs` | rien en clair sur le disque, illisible sans clé, fichiers échangés rejetés |
 | CLI | `crates/pdf-cli/tests/cli.rs` | vrai binaire, `qpdf --check` sur les sorties, mot de passe jamais affiché |
 | Front | `src/**/*.test.ts` | réducteur de la file de tâches |
+
+## Interface
+
+- Écrans : accueil (catalogue filtrable et recherche ⌘K), écran d'outil
+  commun (dépôt, fichiers, aperçu, réglages, sortie, tâches) et ouverture
+  d'un PDF (point d'entrée de « Signer »).
+- Thèmes clair et sombre définis par des jetons CSS : le thème suit le
+  système, ou un choix forcé enregistré dans les préférences.
+- Les PDF protégés déclenchent une modale `<dialog>` (focus piégé, Échap).
+  Le mot de passe reste en mémoire pour la session et n'est jamais
+  persisté.
+- Les outils pas encore implémentés apparaissent grisés, avec leur jalon.
 
 En CI, `LABOITEPDF_REQUIRE_PDFIUM=1` et `LABOITEPDF_REQUIRE_QPDF=1` font
 échouer les tests si PDFium ou qpdf manquent, au lieu de les ignorer.

@@ -1,5 +1,8 @@
 {
-  "app": { "name": "La Boîte PDF", "tagline": "Your PDFs, processed on your computer. Nothing leaves it." },
+  "app": {
+    "name": "La Boîte PDF",
+    "tagline": "Your PDFs, processed on your computer. Nothing leaves it."
+  },
   "categories": {
     "all": "All",
     "workflow": "Workflows",
@@ -11,13 +14,134 @@
     "intelligence": "Intelligence"
   },
   "tools": {
-    "rotate": { "name": "Rotate", "description": "Rotate all or some pages by 90, 180 or 270°." }
-  },
-  "sidecars": {
-    "title": "Components",
-    "found": "Available",
-    "missing": "Missing: {{tools}} are disabled.",
-    "bundled": "bundled with the app"
+    "sign": {
+      "name": "Sign",
+      "description": "Draw, type or import your signature, then place it in one move."
+    },
+    "workflows": {
+      "name": "Workflows",
+      "description": "Chain several tools and replay them on a batch."
+    },
+    "merge": {
+      "name": "Merge",
+      "description": "Combine several PDFs into one."
+    },
+    "split": {
+      "name": "Split",
+      "description": "By ranges, by size, page by page."
+    },
+    "organize": {
+      "name": "Organize",
+      "description": "Reorder, delete, insert pages."
+    },
+    "rotate": {
+      "name": "Rotate",
+      "description": "Rotate all or some pages."
+    },
+    "page_numbers": {
+      "name": "Page numbers",
+      "description": "Choose position, format and font."
+    },
+    "crop": {
+      "name": "Crop",
+      "description": "With the mouse or by margins."
+    },
+    "scan": {
+      "name": "Scan",
+      "description": "From a scanner or your phone."
+    },
+    "compress": {
+      "name": "Compress",
+      "description": "Lighter, with no visible loss."
+    },
+    "repair": {
+      "name": "Repair",
+      "description": "Recover a damaged PDF."
+    },
+    "ocr": {
+      "name": "OCR",
+      "description": "Make a scan searchable."
+    },
+    "images_to_pdf": {
+      "name": "Images → PDF",
+      "description": "JPG, PNG, WebP, TIFF, HEIC."
+    },
+    "word_to_pdf": {
+      "name": "Word → PDF",
+      "description": "doc, docx, odt."
+    },
+    "powerpoint_to_pdf": {
+      "name": "PowerPoint → PDF",
+      "description": "ppt, pptx, odp."
+    },
+    "excel_to_pdf": {
+      "name": "Excel → PDF",
+      "description": "xls, xlsx, ods."
+    },
+    "html_to_pdf": {
+      "name": "HTML → PDF",
+      "description": "Local file or web page."
+    },
+    "pdf_to_images": {
+      "name": "PDF → images",
+      "description": "One image per page, or the embedded images."
+    },
+    "pdf_to_word": {
+      "name": "PDF → Word",
+      "description": "Paragraphs, styles, tables."
+    },
+    "pdf_to_powerpoint": {
+      "name": "PDF → PowerPoint",
+      "description": "One slide per page."
+    },
+    "pdf_to_excel": {
+      "name": "PDF → Excel",
+      "description": "Table detection."
+    },
+    "pdf_to_pdfa": {
+      "name": "PDF → PDF/A",
+      "description": "Long-term archiving, with a report."
+    },
+    "pdf_to_markdown": {
+      "name": "PDF → Markdown",
+      "description": "Headings, lists, tables, links."
+    },
+    "edit": {
+      "name": "Edit",
+      "description": "Text, images, shapes, drawing."
+    },
+    "watermark": {
+      "name": "Watermark",
+      "description": "Text or image, tiled."
+    },
+    "forms": {
+      "name": "Forms",
+      "description": "Fill, create, flatten."
+    },
+    "protect": {
+      "name": "Protect",
+      "description": "Password and permissions, AES-256."
+    },
+    "unlock": {
+      "name": "Unlock",
+      "description": "Remove a protection you have the password for."
+    },
+    "redact": {
+      "name": "Redact",
+      "description": "Really removes the text and pixels."
+    },
+    "compare": {
+      "name": "Compare",
+      "description": "Text differences and visual overlay."
+    },
+    "summarize": {
+      "name": "Summary",
+      "description": "With a local model (Ollama)."
+    },
+    "translate": {
+      "name": "Translate",
+      "description": "With a local model, layout preserved."
+    }
   },
   "errors": {
     "io": "The file could not be read or written.",
@@ -35,5 +159,100 @@
   },
   "warnings": {
     "output_not_encrypted": "The original file was protected; the output is not."
+  },
+  "home": {
+    "title_all": "All tools",
+    "search": "Search tools…",
+    "search_label": "Search tools",
+    "featured": "Featured",
+    "open_pdf": "Open a PDF",
+    "soon": "Soon · M{{n}}",
+    "no_results": "No tool matches “{{q}}”.",
+    "local_title": "100 % local",
+    "local_body": "No file leaves this computer. No account.",
+    "recents": "Recent",
+    "no_recents": "Opened files will appear here."
+  },
+  "nav": {
+    "main": "Main navigation",
+    "back": "Back to home",
+    "theme": "Theme",
+    "theme_system": "System",
+    "theme_light": "Light",
+    "theme_dark": "Dark"
+  },
+  "dropzone": {
+    "title": "Drop your files here",
+    "or": "or",
+    "choose": "Choose files",
+    "accepts": "Accepted formats: {{formats}}",
+    "release": "Release to add",
+    "rejected": "{{count}} file(s) ignored: unsupported format."
+  },
+  "files": {
+    "title": "Files ({{count}})",
+    "remove": "Remove {{name}}",
+    "clear": "Remove all",
+    "pages": "{{count}} pages",
+    "locked": "Protected",
+    "add_more": "Add",
+    "preview": "Preview of {{name}}"
+  },
+  "tool": {
+    "options": "Settings",
+    "output": "Output",
+    "output_dir": "Folder",
+    "output_same": "Next to the original",
+    "output_change": "Change…",
+    "suffix": "Suffix",
+    "never_overwrite": "The original is never modified.",
+    "run": "{{tool}} {{count}} file(s)",
+    "unavailable": "This tool arrives in milestone M{{n}}."
+  },
+  "rotate": {
+    "angle": "Angle",
+    "pages": "Pages",
+    "sel_all": "All",
+    "sel_even": "Even",
+    "sel_odd": "Odd",
+    "sel_portrait": "Portrait",
+    "sel_landscape": "Landscape",
+    "sel_ranges": "Ranges",
+    "ranges_hint": "E.g. 1-3, 5, 8-"
+  },
+  "jobs": {
+    "title": "Tasks",
+    "empty": "No tasks running.",
+    "cancel": "Cancel",
+    "clear": "Clear finished tasks",
+    "queued": "Queued",
+    "running": "Running",
+    "done": "Done",
+    "reveal": "Show in folder",
+    "summary": "{{ok}} succeeded, {{ko}} failed · {{s}} s",
+    "cancelled": "Cancelled"
+  },
+  "viewer": {
+    "title": "Viewer",
+    "zoom_in": "Zoom in",
+    "zoom_out": "Zoom out",
+    "fit_width": "Fit width",
+    "page_of": "Page {{n}} of {{total}}",
+    "pages": "Pages",
+    "loading": "Opening…",
+    "close": "Close preview",
+    "sign_soon": "Placing signatures arrives in milestone M1."
+  },
+  "password": {
+    "title": "Protected PDF",
+    "body": "“{{name}}” is password-protected.",
+    "label": "Password",
+    "wrong": "Wrong password.",
+    "submit": "Unlock",
+    "cancel": "Skip this file",
+    "note": "The password stays in memory for this session only and is never saved."
+  },
+  "sidecars": {
+    "missing": "Missing component: {{name}}."
   }
 }
