@@ -52,7 +52,8 @@ pub struct HtmlOptions {
 }
 
 impl HtmlOptions {
-    /// Largeur et hauteur de page en points.
+    /// Largeur et hauteur de page en points (découpage macOS).
+    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
     fn page_points(&self) -> (f64, f64) {
         let (w, h) = match self.paper {
             Paper::A4 => (595.28, 841.89),
@@ -384,7 +385,7 @@ mod native {
                         .and_then(|core| {
                             let handler =
                                 PrintToPdfCompletedHandler::create(Box::new(move |result, ok| {
-                                    let success = result.is_ok() && bool::from(ok);
+                                    let success = result.is_ok() && ok;
                                     let _ = tx.send(if success {
                                         Ok(())
                                     } else {
@@ -426,8 +427,8 @@ mod native {
                 let op = webkit2gtk::PrintOperation::new(&pv.inner());
                 let settings = gtk::PrintSettings::new();
                 settings.set_printer("Print to File");
-                settings.set(&gtk::PRINT_SETTINGS_OUTPUT_FILE_FORMAT, Some("pdf"));
-                settings.set(&gtk::PRINT_SETTINGS_OUTPUT_URI, Some(&uri));
+                settings.set(gtk::PRINT_SETTINGS_OUTPUT_FILE_FORMAT, Some("pdf"));
+                settings.set(gtk::PRINT_SETTINGS_OUTPUT_URI, Some(&uri));
                 let setup = gtk::PageSetup::new();
                 setup.set_paper_size(&gtk::PaperSize::new(Some(if paper == Paper::A4 {
                     "iso_a4"
