@@ -50,7 +50,8 @@ export function ToolScreen({ toolId, initialFiles }: { toolId: string; initialFi
   const addJob = useJobs((s) => s.add);
   const entry = CATALOG.find((x) => x.id === toolId);
   const ui = TOOL_UI[toolId];
-  const available = isAvailable(toolId) && ui !== undefined;
+  const aiDisabled = entry?.category === "intelligence" && !useUi.getState().prefs.intelligence;
+  const available = isAvailable(toolId) && ui !== undefined && !aiDisabled;
   const accepts = ui?.accepts ?? ["pdf"];
   const pdfInput = accepts.includes("pdf");
   const [missing, setMissing] = useState<string | null>(null);
@@ -180,7 +181,7 @@ export function ToolScreen({ toolId, initialFiles }: { toolId: string; initialFi
             <Icon d={entry?.icon ?? ICONS.file} size={26} />
           </span>
           <p className="text-lg font-semibold">{t(`tools.${toolId}.name`)}</p>
-          <p className="max-w-sm text-sm text-muted">{t("tool.unavailable", { n: entry?.milestone ?? 0 })}</p>
+          <p className="max-w-sm text-sm text-muted">{aiDisabled && isAvailable(toolId) ? t("ai.disabled") : t("tool.unavailable", { n: entry?.milestone ?? 0 })}</p>
         </div>
       ) : (
         <div className="flex min-h-0 flex-1">

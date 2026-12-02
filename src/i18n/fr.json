@@ -180,7 +180,9 @@
     "pdfa_removed_content": "Des éléments interdits en PDF/A ont été retirés (voir le rapport).",
     "ocr_applied": "Des pages numérisées ont été reconnues par OCR : vérifiez le texte.",
     "scanned_pages_without_ocr": "Des pages sans texte (numérisées) n'ont pas pu être converties en texte.",
-    "no_tables_found": "Aucun tableau détecté : le texte est placé ligne à ligne, une feuille par page."
+    "no_tables_found": "Aucun tableau détecté : le texte est placé ligne à ligne, une feuille par page.",
+    "ai_generated": "Contenu produit par un modèle local : à relire.",
+    "translation_overlaid": "Une partie du texte d'origine n'a pas pu être retirée : la traduction est posée par-dessus."
   },
   "home": {
     "title_all": "Tous les outils",
@@ -197,7 +199,8 @@
     "opened_title": "Fichier ouvert",
     "opened_one": "« {{name}} » : que voulez-vous faire ?",
     "opened_many": "{{count}} fichiers ouverts : que voulez-vous faire ?",
-    "opened_dismiss": "Ignorer"
+    "opened_dismiss": "Ignorer",
+    "disabled": "Désactivé"
   },
   "nav": {
     "main": "Navigation principale",
@@ -895,6 +898,25 @@
     "reset_output": "À côté de l'original",
     "language": "Langue",
     "language_system": "Langue du système",
-    "updates_note": "Les mises à jour automatiques (désactivables) arriveront avec les versions signées des installeurs. L'app ne se connecte jamais d'elle-même à Internet."
+    "updates_note": "Les mises à jour automatiques (désactivables) arriveront avec les versions signées des installeurs. L'app ne se connecte jamais d'elle-même à Internet.",
+    "intelligence": "Intelligence locale",
+    "intelligence_enable": "Activer le résumé et la traduction avec un modèle local (Ollama)",
+    "intelligence_hint": "Désactivé par défaut. Seul un modèle installé sur cet ordinateur est utilisé (127.0.0.1) : aucun document ne part sur Internet."
+  },
+  "ai": {
+    "model": "Modèle local",
+    "detecting": "Recherche d'Ollama sur cet ordinateur…",
+    "absent": "Ollama n'est pas lancé sur cet ordinateur. Installez-le (ollama.com), puis un modèle, par exemple : ollama pull llama3.2. Rien n'est envoyé sur Internet : le modèle tourne ici.",
+    "disabled": "L'intelligence locale est désactivée. Activez-la dans les Préférences (barre latérale).",
+    "no_model": "Ollama est lancé mais aucun modèle n'est installé (ex. : ollama pull llama3.2).",
+    "length": "Résumé",
+    "length_short": "Court",
+    "length_detailed": "Détaillé",
+    "length_key_points": "Points clés",
+    "summary_language": "Langue du résumé",
+    "same_language": "Celle du document",
+    "summary_note": "Le résumé est produit par le modèle installé sur cet ordinateur ; il peut contenir des erreurs. Les longs documents sont résumés par morceaux.",
+    "target": "Traduire en",
+    "translate_note": "Le texte de chaque bloc est remplacé par sa traduction, à sa place. La mise en page est approchée (taille du texte ajustée), les tableaux et le texte des images ne sont pas traduits. Une traduction automatique doit être relue."
   }
 }

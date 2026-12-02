@@ -211,6 +211,23 @@ pub async fn compare_pdfs(
     blocking(move || tools::compare::compare(&old, &new)).await
 }
 
+/// Modèles du serveur Ollama local (uniquement 127.0.0.1). Appelée à
+/// l'ouverture d'un outil d'intelligence, si l'utilisateur l'a activé.
+#[tauri::command]
+pub async fn llm_models(
+    prefs: State<'_, Arc<crate::prefs::PrefsState>>,
+    port: Option<u16>,
+) -> CmdResult<Vec<pdf_core::llm::Model>> {
+    if !prefs.get().intelligence {
+        return Err(Error::InvalidOptions(
+            "intelligence locale désactivée dans les préférences".into(),
+        )
+        .into());
+    }
+    let port = port.unwrap_or(pdf_core::llm::DEFAULT_PORT);
+    blocking(move || pdf_core::llm::models(port)).await
+}
+
 /// Champs de formulaire d'un PDF.
 #[tauri::command]
 pub async fn list_form_fields(
@@ -323,12 +340,35 @@ pub fn submit_job(
     state: State<'_, AppState>,
     grants: State<'_, Arc<Grants>>,
     vault: State<'_, Arc<crate::vault::VaultState>>,
+    prefs: State<'_, Arc<crate::prefs::PrefsState>>,
     tool_id: String,
     inputs: Vec<InputFile>,
     options: serde_json::Value,
     output: OutputSettings,
 ) -> CmdResult<JobId> {
     let tool = tools::find(&tool_id).ok_or(Error::UnknownTool(tool_id))?;
+    // Intelligence locale : seulement si l'utilisateur l'a activée (flux compris).
+    let intelligent = |id: &str| {
+        tools::find(id).is_some_and(|t| t.meta().category == pdf_core::tool::Category::Intelligence)
+    };
+    let in_steps = options
+        .get("steps")
+        .and_then(|s| s.as_array())
+        .is_some_and(|steps| {
+            steps.iter().any(|st| {
+                st.get("tool")
+                    .and_then(|t| t.as_str())
+                    .is_some_and(intelligent)
+            })
+        });
+    if (intelligent(tool.meta().id) || (tool.meta().id == "workflow" && in_steps))
+        && !prefs.get().intelligence
+    {
+        return Err(Error::InvalidOptions(
+            "intelligence locale désactivée dans les préférences".into(),
+        )
+        .into());
+    }
     // Options qui désignent un fichier (image de filigrane…) : même règle
     // que pour les entrées.
     let mut options = options;

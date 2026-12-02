@@ -22,7 +22,7 @@ function normalize(s: string) {
 
 export function Home() {
   const { t } = useTranslation();
-  const { category, query, setQuery, go, addRecent, opened, setOpened } = useUi();
+  const { category, query, setQuery, go, addRecent, opened, setOpened, prefs } = useUi();
   const search = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -155,7 +155,8 @@ export function Home() {
       ) : (
         <ul className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-3">
           {tools.map((tool, i) => {
-            const available = isAvailable(tool.id);
+            const disabledAi = tool.category === "intelligence" && !prefs.intelligence;
+            const available = isAvailable(tool.id) && !disabledAi;
             return (
               <li key={tool.id} className="animate-in" style={{ animationDelay: `${Math.min(i, 12) * 15}ms` }}>
                 <button
@@ -179,7 +180,7 @@ export function Home() {
                     </span>
                     {!available && (
                       <span className="ml-auto rounded-full bg-sunken px-2 py-0.5 text-[11px] font-medium text-muted">
-                        {t("home.soon", { n: tool.milestone })}
+                        {disabledAi && isAvailable(tool.id) ? t("home.disabled") : t("home.soon", { n: tool.milestone })}
                       </span>
                     )}
                   </span>

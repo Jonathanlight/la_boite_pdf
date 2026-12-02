@@ -47,6 +47,13 @@ export function PrefsDialog({ open, onClose }: { open: boolean; onClose: () => v
             <option value="en">English</option>
           </select>
         </section>
+        <section className="flex flex-col gap-2">
+          <h3 className="font-semibold">{t("prefs.intelligence")}</h3>
+          <label className="flex items-start gap-2">
+            <input type="checkbox" checked={prefs.intelligence} onChange={(e) => void save({ ...prefs, intelligence: e.target.checked })} className="mt-0.5 size-4" />
+            <span>{t("prefs.intelligence_enable")}<span className="block text-xs text-muted">{t("prefs.intelligence_hint")}</span></span>
+          </label>
+        </section>
         <p className="rounded-lg bg-sunken p-3 text-xs text-muted">{t("prefs.updates_note")}</p>
         {error && <p role="alert" className="text-danger">{error}</p>}
       </div>

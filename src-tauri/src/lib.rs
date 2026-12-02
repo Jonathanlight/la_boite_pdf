@@ -138,6 +138,7 @@ pub fn run() {
             commands::ocr_languages,
             launch::launch_request,
             prefs::prefs_get,
+            commands::llm_models,
             prefs::prefs_set,
             mobile::mobile_start,
             mobile::mobile_stop,
