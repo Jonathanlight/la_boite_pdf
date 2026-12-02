@@ -50,6 +50,7 @@ impl Tool for Rotate {
             input_mode: InputMode::PerFile,
             accepts: &["pdf"],
             default_suffix: "_pivote",
+            path_options: &[],
         }
     }
 
@@ -90,6 +91,7 @@ impl Tool for Rotate {
                 path: dest,
                 file_name: name,
                 warnings,
+                report: None,
             });
         }
         Ok(out)

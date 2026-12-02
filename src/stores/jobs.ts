@@ -5,7 +5,7 @@ import type { ErrorPayload, JobEvent } from "@/lib/bridge";
 export type TaskState =
   | { status: "queued" }
   | { status: "running"; done: number; total: number }
-  | { status: "succeeded"; outputs: string[]; warnings: string[] }
+  | { status: "succeeded"; outputs: string[]; warnings: string[]; reports: Record<string, unknown>[] }
   | { status: "failed"; error: ErrorPayload };
 
 export interface Job {
@@ -44,6 +44,7 @@ export function reduceJob(job: Job, e: JobEvent): Job {
         status: "succeeded",
         outputs: e.outputs,
         warnings: e.warnings,
+        reports: e.reports,
       });
     case "task_failed":
       return updateTask(job, e.task, { status: "failed", error: e.error });

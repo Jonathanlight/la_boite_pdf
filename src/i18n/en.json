@@ -172,7 +172,9 @@
   "warnings": {
     "output_not_encrypted": "The original file was protected; the output is not.",
     "digital_signature_invalidated": "The original digital signature is invalidated by this change.",
-    "digital_signature_appended": "Change appended after the digital signature: readers will report a modification after signing."
+    "digital_signature_appended": "Change appended after the digital signature: readers will report a modification after signing.",
+    "protection_kept": "The original password protection was kept.",
+    "already_optimized": "The file was already optimized: an identical copy was produced."
   },
   "home": {
     "title_all": "All tools",
@@ -228,7 +230,9 @@
     "unavailable": "This tool arrives in milestone M{{n}}.",
     "zip": "Bundle the produced files into a ZIP",
     "min_files_one": "Add at least {{count}} file.",
-    "min_files_other": "Add at least {{count}} files."
+    "min_files_other": "Add at least {{count}} files.",
+    "keep_protection": "Keep password protection",
+    "keep_protection_hint": "Produced files are re-encrypted with the same password and permissions."
   },
   "rotate": {
     "angle": "Angle",
@@ -547,5 +551,57 @@
     "help_select": "Click: select. Shift: range. ⌘ / Ctrl: add to selection.",
     "help_drag": "Drag pages to reorder them; the selection moves as a block.",
     "help_keys": "Delete to remove, ⌘Z / ⇧⌘Z to undo or redo, ⌘A to select all."
+  },
+  "compress": {
+    "level": "Level",
+    "extreme": "Extreme",
+    "extreme_hint": "Smallest file; images clearly reduced (1,200 px max).",
+    "recommended": "Recommended",
+    "recommended_hint": "Good balance between size and quality (2,000 px max).",
+    "low": "Low",
+    "low_hint": "Quality almost untouched (3,000 px max).",
+    "note": "Images are re-encoded as JPEG, duplicate and unused objects are removed, streams are recompressed. Font subsetting is not done yet."
+  },
+  "protect": {
+    "user_password": "Open password",
+    "user_hint": "Asked to open the document. Leave empty to only apply permissions.",
+    "owner_password": "Owner password",
+    "owner_hint": "Grants all rights. Empty: a random password is used.",
+    "permissions": "Allow",
+    "perm_print": "Print",
+    "perm_print_high": "Print in high quality",
+    "perm_copy": "Copy text and images",
+    "perm_modify": "Modify content",
+    "perm_annotate": "Annotate",
+    "perm_forms": "Fill in forms",
+    "perm_assemble": "Assemble (insert, delete, rotate pages)",
+    "note": "AES-256 encryption. Permissions are honoured by common readers but are not strong protection without an open password."
+  },
+  "unlock": {
+    "info": "Removes the protection of a PDF whose password you know. It will be asked when adding the file. No attempt is made to guess or bypass a password."
+  },
+  "repair": {
+    "info": "Rebuilds the structure of a damaged PDF (object table, streams) and recovers what is readable. A report shows what was repaired.",
+    "was_fine": "No damage detected",
+    "repaired": "Repaired",
+    "before_one": "{{count}} readable page before",
+    "before_other": "{{count}} readable pages before",
+    "details_one": "{{count}} repair message",
+    "details_other": "{{count}} repair messages"
+  },
+  "watermark": {
+    "type": "Watermark",
+    "type_text": "Text",
+    "type_image": "Image",
+    "text": "Text",
+    "choose_image": "Choose an image (PNG, JPG)…",
+    "image_width": "Width (share of the page)",
+    "placement": "Layout",
+    "placement_single": "Once",
+    "placement_mosaic": "Tiled",
+    "opacity": "Opacity",
+    "rotation": "Rotation",
+    "below": "Below content",
+    "below_hint": "The watermark goes behind the text; an opaque background may hide it."
   }
 }

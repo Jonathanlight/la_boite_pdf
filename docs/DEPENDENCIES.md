@@ -37,6 +37,7 @@ aucune licence GPL ou AGPL.
 | tempfile | 3 | MIT OR Apache-2.0 | dossiers temporaires | active |
 | clap | 4.6 | MIT OR Apache-2.0 | CLI | active |
 | zip | 9 (deflate via zlib-rs) | MIT | sortie ZIP des fichiers multiples | active |
+| mozjpeg | 0.10.13 (sans SIMD : ni nasm ni cmake) | IJG (+ BSD, zlib pour mozjpeg-sys) | recodage JPEG (Compresser) | active |
 | tracing / tracing-subscriber | 0.1 / 0.3 | MIT | journaux | active |
 | svgtypes | 0.16 | MIT OR Apache-2.0 | analyse des chemins et transforms SVG (signatures) | active (resvg) |
 | roxmltree | 0.21 | MIT OR Apache-2.0 | lecture XML du SVG, sans entités externes | active |
@@ -107,7 +108,6 @@ ultérieure, mais pas une compromission antérieure à ce relevé.
 
 | Dépendance | Licence | Jalon | Note |
 |---|---|---|---|
-| mozjpeg (crate) | IJG + BSD-3 + zlib | J4 | recodage JPEG ; vérifier la compilation croisée Windows/ARM |
 
 ## Problèmes connus des dépendances
 
@@ -131,3 +131,10 @@ ultérieure, mais pas une compromission antérieure à ce relevé.
   sorties (testé).
 - **Métriques des polices standard** : `crates/pdf-core/src/metrics.rs` est
   généré depuis les tables Adobe Core14 reprises par pdf.js (Apache-2.0).
+
+## Mentions de licence à reprendre dans « À propos » (J9)
+
+- mozjpeg / libjpeg : « This software is based in part on the work of the
+  Independent JPEG Group. »
+- PDFium (BSD-3-Clause), pdf.js (Apache-2.0), qpdf (Apache-2.0), polices
+  manuscrites (OFL-1.1 / Apache-2.0).

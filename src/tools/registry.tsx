@@ -4,11 +4,14 @@
  */
 import type { ComponentType } from "react";
 
+import { COMPRESS_DEFAULTS, CompressOptions } from "./compress/CompressOptions";
 import { CROP_DEFAULTS, CropOptions } from "./crop/CropOptions";
 import { MERGE_DEFAULTS, MergeOptions } from "./merge/MergeOptions";
 import { PAGE_NUMBER_DEFAULTS, PageNumberOptions } from "./page_numbers/PageNumberOptions";
+import { PROTECT_DEFAULTS, ProtectOptions, RepairInfo, UnlockInfo } from "./protect/ProtectOptions";
 import { ROTATE_DEFAULTS, RotateOptions } from "./rotate/RotateOptions";
 import { SPLIT_DEFAULTS, SplitOptions } from "./split/SplitOptions";
+import { WATERMARK_DEFAULTS, WatermarkOptions } from "./watermark/WatermarkOptions";
 
 export interface OptionsProps<T> {
   value: T;
@@ -29,6 +32,8 @@ export interface ToolUi {
   multiOutput?: boolean;
   /** Nombre minimal de fichiers. */
   minFiles?: number;
+  /** Les réglages sont complets (ex. mot de passe saisi). */
+  ready?: (options: unknown) => boolean;
 }
 
 export const TOOL_UI: Record<string, ToolUi> = {
@@ -37,4 +42,25 @@ export const TOOL_UI: Record<string, ToolUi> = {
   split: { Options: SplitOptions, defaults: SPLIT_DEFAULTS, suffix: "", multiOutput: true },
   page_numbers: { Options: PageNumberOptions, defaults: PAGE_NUMBER_DEFAULTS, suffix: "_numerote" },
   crop: { Options: CropOptions, defaults: CROP_DEFAULTS, suffix: "_rogne" },
+  compress: { Options: CompressOptions, defaults: COMPRESS_DEFAULTS, suffix: "_compresse" },
+  repair: { Options: RepairInfo, defaults: {}, suffix: "_repare" },
+  protect: {
+    Options: ProtectOptions,
+    defaults: PROTECT_DEFAULTS,
+    suffix: "_protege",
+    ready: (o) => {
+      const v = o as { user_password: string; owner_password: string };
+      return v.user_password.length >= 4 || v.owner_password.length >= 4;
+    },
+  },
+  unlock: { Options: UnlockInfo, defaults: {}, suffix: "_deverrouille" },
+  watermark: {
+    Options: WatermarkOptions,
+    defaults: WATERMARK_DEFAULTS,
+    suffix: "_filigrane",
+    ready: (o) => {
+      const m = (o as { mark: { type: string; path?: string; text?: string } }).mark;
+      return m.type === "text" ? (m.text ?? "").trim() !== "" : (m.path ?? "") !== "";
+    },
+  },
 };

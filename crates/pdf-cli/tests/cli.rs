@@ -16,8 +16,16 @@ fn fixture(name: &str) -> PathBuf {
 }
 
 fn qpdf_check(path: &Path) {
+    qpdf_check_with(path, None);
+}
+
+fn qpdf_check_with(path: &Path, password: Option<&str>) {
     // qpdf --check est exécuté quand qpdf est installé (toujours en CI).
-    match Command::new("qpdf").arg("--check").arg(path).output() {
+    let mut cmd = Command::new("qpdf");
+    if let Some(p) = password {
+        cmd.arg(format!("--password={p}"));
+    }
+    match cmd.arg("--check").arg(path).output() {
         Ok(out) => assert!(
             out.status.success(),
             "qpdf --check a échoué sur {} : {}",
@@ -84,7 +92,11 @@ fn password_is_read_from_stdin_and_never_echoed() {
     assert!(!String::from_utf8_lossy(&all).contains("secret"));
     let produced = dir.path().join("encrypted-aes256_pivote.pdf");
     assert!(produced.exists());
-    qpdf_check(&produced);
+    // La protection d'origine est conservée par défaut.
+    if Command::new("qpdf").arg("--version").output().is_ok() {
+        assert!(!Command::new("qpdf").arg("--check").arg(&produced).output().unwrap().status.success());
+    }
+    qpdf_check_with(&produced, Some("secret"));
 }
 
 #[test]

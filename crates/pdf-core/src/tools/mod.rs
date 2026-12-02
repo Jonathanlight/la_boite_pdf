@@ -6,13 +6,17 @@ use std::sync::Arc;
 use crate::tool::DynTool;
 
 pub mod common;
+pub mod compress;
 pub mod crop;
 pub mod merge;
 pub mod organize;
 pub mod page_numbers;
+pub mod protect;
+pub mod repair;
 pub mod rotate;
 pub mod sign;
 pub mod split;
+pub mod watermark;
 
 /// Tous les outils disponibles.
 pub fn registry() -> Vec<Arc<dyn DynTool>> {
@@ -24,6 +28,11 @@ pub fn registry() -> Vec<Arc<dyn DynTool>> {
         Arc::new(organize::Organize),
         Arc::new(page_numbers::PageNumbers),
         Arc::new(crop::Crop),
+        Arc::new(compress::Compress),
+        Arc::new(repair::Repair),
+        Arc::new(protect::Protect),
+        Arc::new(protect::Unlock),
+        Arc::new(watermark::Watermark),
     ]
 }
 

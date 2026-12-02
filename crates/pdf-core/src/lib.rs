@@ -13,6 +13,7 @@ pub mod output;
 pub mod pades;
 pub mod pages;
 pub mod progress;
+pub mod qpdf;
 pub mod secret;
 pub mod svg;
 pub mod tool;

@@ -39,6 +39,8 @@ pub enum JobEvent {
         task: usize,
         outputs: Vec<PathBuf>,
         warnings: Vec<String>,
+        /// Rapports des outils (un par fichier produit qui en fournit un).
+        reports: Vec<serde_json::Value>,
     },
     TaskFailed {
         job: JobId,
@@ -145,6 +147,53 @@ impl JobQueue {
     }
 }
 
+/// Si un fichier produit a perdu le chiffrement de son original (avertissement
+/// `output_not_encrypted`), le rechiffre avec le mot de passe fourni et les
+/// mêmes permissions. Sans qpdf, l'avertissement est conservé.
+fn reprotect(p: &mut crate::tool::Produced, inputs: &[InputFile]) -> Result<()> {
+    if !p.warnings.iter().any(|w| w == "output_not_encrypted")
+        || !p.path.extension().is_some_and(|e| e == "pdf")
+    {
+        return Ok(());
+    }
+    let Some(source) = inputs.iter().find(|i| i.password.is_some()) else {
+        return Ok(());
+    };
+    let Some(password) = source.password.as_ref() else {
+        return Ok(());
+    };
+    if crate::qpdf::locate().is_err() {
+        return Ok(());
+    }
+    let perms = lopdf::Document::load_with_password(&source.path, password.expose())
+        .ok()
+        .and_then(|d| {
+            let enc = d.trailer.get(b"Encrypt").ok()?.clone();
+            let dict = match enc {
+                lopdf::Object::Reference(id) => d.get_dictionary(id).ok()?.clone(),
+                lopdf::Object::Dictionary(dict) => dict,
+                _ => return None,
+            };
+            dict.get(b"P").and_then(lopdf::Object::as_i64).ok()
+        })
+        .map(crate::qpdf::Permissions::from_p)
+        .unwrap_or_default();
+    let dest = p.path.with_extension("enc.pdf");
+    crate::qpdf::encrypt(
+        &p.path,
+        None,
+        &dest,
+        password.expose(),
+        password.expose(),
+        perms,
+    )?;
+    let _ = std::fs::remove_file(&p.path);
+    p.path = dest;
+    p.warnings.retain(|w| w != "output_not_encrypted");
+    p.warnings.push("protection_kept".to_owned());
+    Ok(())
+}
+
 struct JobShared {
     job: JobId,
     tool: Arc<dyn DynTool>,
@@ -172,13 +221,14 @@ impl JobShared {
         };
 
         match result {
-            Ok((outputs, warnings)) => {
+            Ok((outputs, warnings, reports)) => {
                 self.succeeded.fetch_add(1, Ordering::SeqCst);
                 (self.sink)(JobEvent::TaskSucceeded {
                     job,
                     task,
                     outputs,
                     warnings,
+                    reports,
                 });
             }
             Err(error) => {
@@ -204,7 +254,11 @@ impl JobShared {
         }
     }
 
-    fn execute(&self, task: usize, inputs: &[InputFile]) -> Result<(Vec<PathBuf>, Vec<String>)> {
+    fn execute(
+        &self,
+        task: usize,
+        inputs: &[InputFile],
+    ) -> Result<(Vec<PathBuf>, Vec<String>, Vec<serde_json::Value>)> {
         let scratch = self.workspace.task_dir(&format!("{}-{task}", self.job))?;
         let job = self.job;
         let sink = Arc::clone(&self.sink);
@@ -230,6 +284,15 @@ impl JobShared {
                     .first()
                     .and_then(|i| i.path.parent())
                     .unwrap_or_else(|| Path::new("."));
+                let mut produced = produced;
+                // Sortie d'un PDF protégé : on remet la même protection.
+                if self.output.keep_protection {
+                    for p in produced.iter_mut() {
+                        reprotect(p, inputs)?;
+                    }
+                }
+                let reports: Vec<serde_json::Value> =
+                    produced.iter().filter_map(|p| p.report.clone()).collect();
                 let produced = if self.output.zip && produced.len() > 1 {
                     let stem = inputs
                         .first()
@@ -257,7 +320,7 @@ impl JobShared {
                 }
                 warnings.sort();
                 warnings.dedup();
-                Ok((paths, warnings))
+                Ok((paths, warnings, reports))
             });
         // Rien ne doit rester dans le dossier de travail après la sous-tâche.
         let _ = std::fs::remove_dir_all(&scratch);

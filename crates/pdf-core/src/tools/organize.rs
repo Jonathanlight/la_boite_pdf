@@ -43,6 +43,7 @@ impl Tool for Organize {
             input_mode: InputMode::All,
             accepts: &["pdf"],
             default_suffix: "_organise",
+            path_options: &[],
         }
     }
 

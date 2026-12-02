@@ -59,6 +59,7 @@ export function ToolScreen({ toolId }: { toolId: string }) {
   const [outputDir, setOutputDir] = useState<string | null>(null);
   const [suffix, setSuffix] = useState(ui?.suffix ?? "");
   const [zip, setZip] = useState(false);
+  const [keepProtection, setKeepProtection] = useState(true);
   /** Rotation par fichier (fusion). */
   const [rotations, setRotations] = useState<Record<string, number>>({});
   const dragFrom = useRef<number | null>(null);
@@ -103,7 +104,7 @@ export function ToolScreen({ toolId }: { toolId: string }) {
       const opts = ui?.combined && toolId === "merge"
         ? { ...(options as object), rotations: ready.map((f) => rotations[f.path] ?? 0) }
         : options;
-      const id = await bridge.submitJob(toolId, inputs, opts, { dir: outputDir, suffix, zip: ui?.multiOutput ? zip : false });
+      const id = await bridge.submitJob(toolId, inputs, opts, { dir: outputDir, suffix, zip: ui?.multiOutput ? zip : false, keep_protection: keepProtection });
       addJob(id, toolId, ready.map((f) => f.path), !ui?.combined);
     } catch (e) {
       setSubmitError(isErrorPayload(e) ? t(`errors.${e.code}`, { defaultValue: e.message }) : String(e));
@@ -290,6 +291,12 @@ export function ToolScreen({ toolId }: { toolId: string }) {
                   className="h-8 min-w-0 flex-1 rounded-lg border border-line-strong bg-surface px-2.5 outline-none focus:border-accent"
                 />
               </label>
+              {toolId !== "unlock" && toolId !== "protect" && ready.some((f) => f.info?.encrypted) && (
+                <label className="flex items-start gap-2 text-[13px]">
+                  <input type="checkbox" checked={keepProtection} onChange={(e) => { setKeepProtection(e.target.checked); }} className="mt-0.5 size-4" />
+                  <span>{t("tool.keep_protection")}<span className="block text-xs text-muted">{t("tool.keep_protection_hint")}</span></span>
+                </label>
+              )}
               {ui.multiOutput && (
                 <label className="flex items-center gap-2 text-[13px]">
                   <input type="checkbox" checked={zip} onChange={(e) => { setZip(e.target.checked); }} className="size-4" />
@@ -305,7 +312,7 @@ export function ToolScreen({ toolId }: { toolId: string }) {
             <div className="flex flex-col gap-2">
               <button
                 type="button"
-                disabled={ready.length < minFiles}
+                disabled={ready.length < minFiles || (ui.ready ? !ui.ready(options) : false)}
                 onClick={() => void run()}
                 className="h-11 rounded-[10px] bg-accent text-sm font-semibold text-on-accent transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-40"
               >

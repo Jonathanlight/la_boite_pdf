@@ -38,6 +38,7 @@ impl Tool for Merge {
             input_mode: InputMode::All,
             accepts: &["pdf"],
             default_suffix: "_fusion",
+            path_options: &[],
         }
     }
 

@@ -8,7 +8,7 @@ use crate::error::{Error, Result};
 use crate::tool::Produced;
 
 /// Réglages de sortie, communs à tous les outils.
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
 pub struct OutputSettings {
     /// Dossier de destination. `None` : à côté du fichier source.
@@ -17,6 +17,19 @@ pub struct OutputSettings {
     pub suffix: Option<String>,
     /// Plusieurs fichiers produits par un même document : une archive ZIP.
     pub zip: bool,
+    /// Rechiffrer les sorties d'un PDF protégé avec le même mot de passe.
+    pub keep_protection: bool,
+}
+
+impl Default for OutputSettings {
+    fn default() -> Self {
+        OutputSettings {
+            dir: None,
+            suffix: None,
+            zip: false,
+            keep_protection: true,
+        }
+    }
 }
 
 /// Regroupe des fichiers produits dans une archive ZIP (dans le dossier de
@@ -66,6 +79,7 @@ pub fn zip_produced(
         path: dest,
         file_name: archive_name,
         warnings,
+        report: None,
     })
 }
 
@@ -164,6 +178,7 @@ mod tests {
             path,
             file_name: name.to_owned(),
             warnings: vec![],
+            report: None,
         }
     }
 
@@ -178,6 +193,7 @@ mod tests {
             dir: None,
             suffix: Some(String::new()),
             zip: false,
+            keep_protection: true,
         };
         let p = produced(scratch.path(), "contrat.pdf");
         let dest = finalize(&p, &settings, "_x", out.path())?;
@@ -195,6 +211,7 @@ mod tests {
             dir: Some(out.path().to_path_buf()),
             suffix: Some("/../_signe".into()),
             zip: false,
+            keep_protection: true,
         };
         let p = produced(scratch.path(), "devis.pdf");
         let dest = finalize(&p, &settings, "_x", Path::new("/nonexistent"))?;

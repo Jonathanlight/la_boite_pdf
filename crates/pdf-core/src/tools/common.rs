@@ -34,6 +34,7 @@ pub fn produce(
         path: dest,
         file_name,
         warnings,
+        report: None,
     })
 }
 
@@ -50,6 +51,11 @@ pub fn open_all(inputs: &[InputFile]) -> Result<(Vec<Document>, Vec<String>)> {
         docs.push(pdf.doc);
     }
     Ok((docs, warnings))
+}
+
+/// Fichier de sortie temporaire dans le dossier de travail.
+pub fn scratch_pdf(ctx: &RunContext<'_>) -> std::path::PathBuf {
+    ctx.scratch.join(format!("{}.pdf", uuid::Uuid::new_v4()))
 }
 
 pub fn page_count(doc: &Document) -> u32 {

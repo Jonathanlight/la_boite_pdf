@@ -151,6 +151,7 @@ fn job_queue_isolates_per_file_failures_and_never_overwrites() {
             dir: Some(out_dir.path().to_path_buf()),
             suffix: None,
             zip: false,
+            keep_protection: true,
         },
     };
     queue.submit(req, sink).unwrap();
@@ -191,6 +192,7 @@ fn job_queue_isolates_per_file_failures_and_never_overwrites() {
             dir: Some(out_dir.path().to_path_buf()),
             suffix: None,
             zip: false,
+            keep_protection: true,
         },
     };
     queue

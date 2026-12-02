@@ -209,6 +209,21 @@ pub fn submit_job(
     output: OutputSettings,
 ) -> CmdResult<JobId> {
     let tool = tools::find(&tool_id).ok_or(Error::UnknownTool(tool_id))?;
+    // Options qui désignent un fichier (image de filigrane…) : même règle
+    // que pour les entrées.
+    let mut options = options;
+    for key in tool.meta().path_options {
+        let mut slot = Some(&mut options);
+        for part in key.split('.') {
+            slot = slot.and_then(|v| v.get_mut(part));
+        }
+        if let Some(v) = slot {
+            if let Some(p) = v.as_str() {
+                let checked = grants.check(Path::new(p))?;
+                *v = serde_json::Value::String(checked.to_string_lossy().into_owned());
+            }
+        }
+    }
     let inputs = inputs
         .into_iter()
         .map(|i| checked_input(&grants, i))
