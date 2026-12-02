@@ -22,7 +22,7 @@ function normalize(s: string) {
 
 export function Home() {
   const { t } = useTranslation();
-  const { category, query, setQuery, go, addRecent } = useUi();
+  const { category, query, setQuery, go, addRecent, opened, setOpened } = useUi();
   const search = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -94,6 +94,27 @@ export function Home() {
           <kbd className="rounded-[5px] border border-line-strong px-1.5 py-0.5 font-sans text-[11px]">⌘K</kbd>
         </label>
       </div>
+
+      {opened.length > 0 && (
+        <section aria-label={t("home.opened_title")} className="animate-in flex flex-wrap items-center gap-2 rounded-xl border border-accent/40 bg-accent-soft px-4 py-3 text-[13px]">
+          <span className="mr-2 font-semibold text-accent-text">
+            {opened.length === 1 ? t("home.opened_one", { name: opened[0]?.split(/[\\/]/).pop() ?? "" }) : t("home.opened_many", { count: opened.length })}
+          </span>
+          {(["sign", "edit", "organize"] as const).map((a) => (
+            <button key={a} type="button" onClick={() => { const [f] = opened; setOpened([]); if (f) go({ name: a, path: f }); }} className="h-8 rounded-lg bg-surface px-3 font-medium shadow-card hover:bg-sunken">
+              {t(`tools.${a}.name`)}
+            </button>
+          ))}
+          {(["compress", "merge", "pdf_to_word", "protect"] as const).map((a) => (
+            <button key={a} type="button" onClick={() => { const files = opened; setOpened([]); go({ name: "tool", toolId: a, files }); }} className="h-8 rounded-lg bg-surface px-3 font-medium shadow-card hover:bg-sunken">
+              {t(`tools.${a}.name`)}
+            </button>
+          ))}
+          <button type="button" aria-label={t("home.opened_dismiss")} onClick={() => { setOpened([]); }} className="ml-auto flex size-8 items-center justify-center rounded-lg hover:bg-surface">
+            <Icon d={ICONS.close} size={14} />
+          </button>
+        </section>
+      )}
 
       {showFeatured && (
         <button

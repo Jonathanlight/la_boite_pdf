@@ -193,7 +193,11 @@
     "local_title": "100 % local",
     "local_body": "No file leaves this computer. No account.",
     "recents": "Recent",
-    "no_recents": "Opened files will appear here."
+    "no_recents": "Opened files will appear here.",
+    "opened_title": "Opened file",
+    "opened_one": "“{{name}}”: what do you want to do?",
+    "opened_many": "{{count}} files opened: what do you want to do?",
+    "opened_dismiss": "Dismiss"
   },
   "nav": {
     "main": "Main navigation",
@@ -881,5 +885,16 @@
     "mobile_stop": "Stop receiving",
     "mobile_error": "Cannot receive: {{message}}",
     "received": "{{count}} photo(s) received"
+  },
+  "prefs": {
+    "title": "Preferences",
+    "output": "Default output folder",
+    "output_same": "Next to each original file.",
+    "output_folder": "In “{{name}}”.",
+    "choose": "Choose a folder…",
+    "reset_output": "Next to the original",
+    "language": "Language",
+    "language_system": "System language",
+    "updates_note": "Automatic updates (can be turned off) will come with signed installers. The app never connects to the Internet on its own."
   }
 }

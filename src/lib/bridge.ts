@@ -245,6 +245,16 @@ export interface ScanEnhance {
   mode: "color" | "gray" | "black_white";
 }
 
+export interface OpenRequest {
+  action: string | null;
+  files: string[];
+}
+
+export interface Prefs {
+  output_dir: string | null;
+  language: "fr" | "en" | null;
+}
+
 export function isErrorPayload(e: unknown): e is ErrorPayload {
   return typeof e === "object" && e !== null && "code" in e && "message" in e;
 }
@@ -291,6 +301,13 @@ export const bridge = {
       cb(e.payload);
     }),
   scanPreview: async (path: string, enhance: ScanEnhance) => new Uint8Array(await invoke<ArrayBuffer>("scan_preview", { path, enhance })),
+  prefsGet: () => invoke<Prefs>("prefs_get"),
+  prefsSet: (prefs: Prefs) => invoke<Prefs>("prefs_set", { prefs }),
+  launchRequest: () => invoke<OpenRequest | null>("launch_request"),
+  onOpenFiles: (cb: (r: OpenRequest) => void): Promise<UnlistenFn> =>
+    listen<OpenRequest>("open-files", (e) => {
+      cb(e.payload);
+    }),
   listFormFields: (input: InputFile) => invoke<FieldInfo[]>("list_form_fields", { input }),
   imagePreview: async (path: string) => new Uint8Array(await invoke<ArrayBuffer>("image_preview", { path })),
   vectorize: (path: string, options: VectorizeOptions) =>

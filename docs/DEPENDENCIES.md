@@ -37,6 +37,8 @@ aucune licence GPL ou AGPL.
 | tempfile | 3 | MIT OR Apache-2.0 | dossiers temporaires | active |
 | clap | 4.6 | MIT OR Apache-2.0 | CLI | active |
 | zip | 9 (deflate via zlib-rs) | MIT | sortie ZIP des fichiers multiples | active |
+| qrcodegen | 1.8 | MIT | QR code du mode « depuis le mobile » | stable (implémentation de référence de Nayuki) |
+| tauri-plugin-single-instance | 2.5 | MIT OR Apache-2.0 | instance unique, fichiers transmis par « Ouvrir avec » | officiel Tauri |
 | url | 2 | MIT OR Apache-2.0 | validation des adresses (HTML → PDF) | active |
 | objc2, objc2-foundation, objc2-web-kit, block2 (macOS) | 0.6 / 0.3 / 0.3 / 0.6 | MIT | WKWebView.createPDF | déjà utilisés par Tauri (wry) |
 | webview2-com, windows (Windows) | 0.39 / 0.62 | MIT | PrintToPdf de WebView2 | déjà utilisés par Tauri |

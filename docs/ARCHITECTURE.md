@@ -479,6 +479,43 @@ Performance mesurée en version optimisée : fusion de 100 PDF de 10 pages en
   LibreOffice. Limites : mise en page exacte, polices, dessins vectoriels
   et plus de deux colonnes non reproduits.
 
+## Flux, numérisation, intégration système (J8)
+
+- **Flux de travail** (`pdf_core::workflow`) : un flux est l'outil
+  `workflow` (options : nom et étapes `{tool, options}`). Les fichiers
+  produits par une étape deviennent les entrées de la suivante ; une étape
+  « tous ensemble » (fusion) réunit le lot, et le flux entier est alors
+  traité d'un bloc (`jobs` lit `workflow::input_mode`). Validation : outils
+  connus, options valides, pas de flux imbriqué, pas d'entrée non PDF après
+  la première étape. Format exporté versionné (`version: 1`).
+  CLI : `laboitepdf run flux.json [-o dossier] fichiers…`.
+- **Flux dans l'app** (`src-tauri/src/workflows.rs`) : flux nommés dans
+  `workflows.json`, import et export JSON, dossiers surveillés (scrutation
+  toutes les 3 s, fichier traité une fois stable, résultats dans
+  `traités/`, fichiers déjà présents ignorés). Chaque étape passe la liste
+  blanche de son outil (`path_options`). **Signer** dans un flux :
+  `Content::Vault { item, color }`, une référence à la bibliothèque,
+  résolue en mémoire au lancement (bibliothèque déverrouillée exigée) ;
+  aucun SVG n'est écrit dans les flux. Un flux qui signe ne peut pas
+  surveiller de dossier. Nouvelles cibles de page : première, dernière.
+- **Numériser** (`pdf_core::scan`, outil `scan`) : recadrage sur la feuille
+  (Otsu puis plus grande zone claire), redressement (profils de projection,
+  ±10°), couleur, gris ou noir et blanc (seuil adaptatif sur images
+  intégrales), puis PDF. Mode « depuis le mobile » (`mobile.rs`) : serveur
+  HTTP minimal écrit à la main, sur l'adresse du réseau local, URL avec
+  jeton de 128 bits, images seulement (octets d'en-tête), 30 Mo par
+  fichier, 300 fichiers, arrêt à la fermeture ou après 30 min ; QR code
+  (`qrcodegen`). Sert aussi à photographier une signature papier.
+  Non pris en charge : scanners connectés (TWAIN, WIA, SANE,
+  ImageCapture) et correction de perspective.
+- **Intégration système** (`launch.rs`) : association `.pdf`,
+  « Ouvrir avec », dépôt sur l'icône (macOS : `RunEvent::Opened`),
+  instance unique (`tauri-plugin-single-instance`) qui transmet les
+  fichiers des lancements suivants, actions rapides `--action outil`
+  (liste fermée). Menus : `.desktop` Linux (actions), menu contextuel de
+  l'Explorateur Windows (hooks NSIS, HKCU). Préférences persistantes
+  (`prefs.rs`) : dossier de sortie par défaut, langue.
+
 ## Composants externes
 
 Ils sont détectés au démarrage (`src-tauri/src/sidecars.rs`), d'abord dans

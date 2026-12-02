@@ -1,0 +1,33 @@
+[Desktop Entry]
+Categories={{categories}}
+{{#if comment}}
+Comment={{comment}}
+{{/if}}
+Exec={{exec}} %F
+StartupWMClass={{exec}}
+Icon={{icon}}
+Name={{name}}
+Terminal=false
+Type=Application
+MimeType=application/pdf;
+Actions=sign;merge;compress;convert;
+
+[Desktop Action sign]
+Name=Signer avec La Boîte PDF
+Name[en]=Sign with La Boîte PDF
+Exec={{exec}} --action sign %F
+
+[Desktop Action merge]
+Name=Fusionner avec La Boîte PDF
+Name[en]=Merge with La Boîte PDF
+Exec={{exec}} --action merge %F
+
+[Desktop Action compress]
+Name=Compresser avec La Boîte PDF
+Name[en]=Compress with La Boîte PDF
+Exec={{exec}} --action compress %F
+
+[Desktop Action convert]
+Name=Convertir en Word avec La Boîte PDF
+Name[en]=Convert to Word with La Boîte PDF
+Exec={{exec}} --action pdf_to_word %F

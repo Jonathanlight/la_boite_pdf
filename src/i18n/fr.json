@@ -193,7 +193,11 @@
     "local_title": "100 % local",
     "local_body": "Aucun fichier ne quitte cet ordinateur. Aucun compte.",
     "recents": "Récents",
-    "no_recents": "Les fichiers ouverts apparaîtront ici."
+    "no_recents": "Les fichiers ouverts apparaîtront ici.",
+    "opened_title": "Fichier ouvert",
+    "opened_one": "« {{name}} » : que voulez-vous faire ?",
+    "opened_many": "{{count}} fichiers ouverts : que voulez-vous faire ?",
+    "opened_dismiss": "Ignorer"
   },
   "nav": {
     "main": "Navigation principale",
@@ -881,5 +885,16 @@
     "mobile_stop": "Arrêter la réception",
     "mobile_error": "Réception impossible : {{message}}",
     "received": "{{count}} photo(s) reçue(s)"
+  },
+  "prefs": {
+    "title": "Préférences",
+    "output": "Dossier de sortie par défaut",
+    "output_same": "À côté de chaque fichier d'origine.",
+    "output_folder": "Dans « {{name}} ».",
+    "choose": "Choisir un dossier…",
+    "reset_output": "À côté de l'original",
+    "language": "Langue",
+    "language_system": "Langue du système",
+    "updates_note": "Les mises à jour automatiques (désactivables) arriveront avec les versions signées des installeurs. L'app ne se connecte jamais d'elle-même à Internet."
   }
 }

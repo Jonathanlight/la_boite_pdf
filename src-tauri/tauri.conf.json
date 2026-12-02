@@ -46,6 +46,30 @@
       "icons/128x128@2x.png",
       "icons/icon.icns",
       "icons/icon.ico"
-    ]
+    ],
+    "fileAssociations": [
+      {
+        "ext": [
+          "pdf"
+        ],
+        "mimeType": "application/pdf",
+        "name": "PDF",
+        "description": "Document PDF",
+        "role": "Viewer"
+      }
+    ],
+    "linux": {
+      "deb": {
+        "desktopTemplate": "packaging/linux/laboitepdf.desktop"
+      },
+      "rpm": {
+        "desktopTemplate": "packaging/linux/laboitepdf.desktop"
+      }
+    },
+    "windows": {
+      "nsis": {
+        "installerHooks": "packaging/windows/hooks.nsh"
+      }
+    }
   }
 }

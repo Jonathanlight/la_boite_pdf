@@ -32,6 +32,7 @@ tracing-subscriber.workspace = true
 
 url = "2"
 qrcodegen = "1.8"
+tauri-plugin-single-instance = "2.5"
 
 [dev-dependencies]
 tempfile.workspace = true
