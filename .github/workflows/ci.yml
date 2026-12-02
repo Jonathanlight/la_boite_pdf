@@ -100,3 +100,19 @@ jobs:
             grep -q "The signature is judged VALID" /tmp/pades/$f.txt
             grep -q "The signature covers the entire file" /tmp/pades/$f.txt
           done
+      # Validation PDF/A par un outil tiers (veraPDF, image Docker officielle,
+      # utilisée en CI seulement). Les sorties des tests sont validées au
+      # niveau annoncé dans leur nom (…-1b.pdf, …-2b.pdf, …-3b.pdf).
+      - name: Validation PDF/A (veraPDF)
+        if: runner.os == 'Linux'
+        run: |
+          mkdir -p /tmp/pdfa
+          LABOITEPDF_PDFA_OUT=/tmp/pdfa cargo test -q -p pdf-core --all-features --test pdfa
+          status=0
+          for f in /tmp/pdfa/*.pdf; do
+            name=$(basename "$f"); flavour=${name##*-}; flavour=${flavour%.pdf}
+            docker run --rm -v /tmp/pdfa:/data verapdf/cli:v1.30.3 --flavour "$flavour" --format text -v "/data/$name" > "/tmp/pdfa/$name.txt" || true
+            cat "/tmp/pdfa/$name.txt"
+            grep -q "^PASS" "/tmp/pdfa/$name.txt" || status=1
+          done
+          exit $status

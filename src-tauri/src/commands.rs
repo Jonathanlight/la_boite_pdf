@@ -199,6 +199,18 @@ pub async fn find_redactions(
     blocking(move || tools::redact::find(&input, &patterns)).await
 }
 
+/// Différences de texte entre deux PDF (écran Comparer).
+#[tauri::command]
+pub async fn compare_pdfs(
+    grants: State<'_, Arc<Grants>>,
+    old: InputFile,
+    new: InputFile,
+) -> CmdResult<tools::compare::Comparison> {
+    let old = checked_input(&grants, old)?;
+    let new = checked_input(&grants, new)?;
+    blocking(move || tools::compare::compare(&old, &new)).await
+}
+
 /// Champs de formulaire d'un PDF.
 #[tauri::command]
 pub async fn list_form_fields(

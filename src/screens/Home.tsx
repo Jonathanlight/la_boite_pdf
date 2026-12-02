@@ -59,6 +59,18 @@ export function Home() {
     }
   };
   const openForSigning = () => openIn("sign");
+  /** Comparer : deux fichiers, l'ancienne version d'abord. */
+  const openCompare = async () => {
+    const files = await bridge.pickFiles(["pdf"], true);
+    const [oldPath, second] = files;
+    let newPath = second;
+    if (oldPath && !newPath) [newPath] = await bridge.pickFiles(["pdf"], false);
+    if (oldPath && newPath) {
+      addRecent(oldPath);
+      addRecent(newPath);
+      go({ name: "compare", oldPath, newPath });
+    }
+  };
 
   return (
     <main className="flex min-w-0 flex-1 flex-col gap-6 overflow-y-auto px-9 py-7">
@@ -131,6 +143,7 @@ export function Home() {
                     if (tool.id === "sign") void openForSigning();
                     else if (tool.id === "organize" || tool.id === "edit" || tool.id === "forms" || tool.id === "redact") void openIn(tool.id);
                     else if (tool.id === "html_to_pdf") go({ name: "html" });
+                    else if (tool.id === "compare") void openCompare();
                     else go({ name: "tool", toolId: tool.id });
                   }}
                   className={`flex h-full min-h-24 w-full flex-col gap-2.5 rounded-xl border border-line bg-surface p-4 text-left transition-all hover:-translate-y-px hover:border-line-strong hover:shadow-card ${

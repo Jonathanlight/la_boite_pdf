@@ -441,6 +441,44 @@ Performance mesurée en version optimisée : fusion de 100 PDF de 10 pages en
   Limites : les pages censurées deviennent des images (taille, netteté) ;
   les signets et les annotations des autres pages ne sont pas modifiés.
 
+## Comparer, PDF/A, PDF → images (J7)
+
+- **Texte positionné** (`textlayer`, PDFium) : caractères avec rectangle
+  affiché, taille, police, gras, italique. Partagé par la censure, la
+  comparaison et l'analyse de mise en page.
+- **Comparer** (`tools/compare.rs`) : mots des deux documents, différences
+  par `similar` (Patience, délai maximal de 20 s, résultat marqué
+  « approché » au-delà), zones sur chaque version. Écran côte à côte
+  (défilement synchronisé, surlignage), superposition calculée au pixel
+  dans l'interface (vert : nouveau, rouge : ancien), liste navigable.
+  Rapport PDF : pages de synthèse puis nouvelle version surlignée.
+- **PDF → images** (`tools/pdf_to_images.rs`) : rendu par page (PNG ou
+  JPEG, 36 à 600 ppp, 12 000 px au plus) ou extraction des images
+  incorporées (XObjects de formulaire compris), dédoublonnées par
+  empreinte.
+- **PDF/A** (`pdfa/`, outil `pdf_to_pdfa`) : niveaux 1b, 2b, 3b. Polices
+  simples non incorporées remplacées par les Liberation (TrueType, largeurs
+  recalculées) ; profil sRGB v2 généré dans le code ; XMP non compressé
+  synchronisé avec /Info (clés non standard retirées) ; table xref
+  classique ; nettoyage des scripts, actions, pièces jointes (1b, 2b),
+  annotations sans apparence, interpolation, fonctions de transfert, LZW,
+  XFA. Un contrôle interne bloque la sortie si un point reste non conforme
+  (transparence, calques ou JPEG 2000 en 1b, CMJN, polices à symboles).
+  La CI valide les sorties de test avec veraPDF 1.30.3.
+- **Mise en page** (`layout`) : lignes, paragraphes, titres (tailles),
+  listes (marqueurs et puces dessinées), tableaux à filets (y compris dans
+  les XObjects de formulaire) et sans filets (alignement de colonnes),
+  lecture sur deux colonnes (zone délimitée par la gouttière), liens,
+  images, paragraphes recollés entre pages. Choix et mesures :
+  `docs/etude-conversion-depuis-pdf.md`.
+- **PDF → Markdown, Word, PowerPoint, Excel** (`tools/from_pdf/`) : OCR
+  préalable des pages sans texte si Tesseract est présent ; Markdown
+  (ZIP avec `images/` s'il y en a) ; docx et pptx en OOXML écrit à la
+  main ; xlsx avec `rust_xlsxwriter` (une feuille par tableau, nombres et
+  pourcentages reconnus). La CI rouvre chaque fichier produit avec
+  LibreOffice. Limites : mise en page exacte, polices, dessins vectoriels
+  et plus de deux colonnes non reproduits.
+
 ## Composants externes
 
 Ils sont détectés au démarrage (`src-tauri/src/sidecars.rs`), d'abord dans
@@ -512,3 +550,35 @@ En CI, `LABOITEPDF_REQUIRE_PDFIUM=1` et `LABOITEPDF_REQUIRE_QPDF=1` font
 - `lopdf` charge le document entier en mémoire. Pour des PDF de plusieurs
   Go, il faudra un traitement en flux (via qpdf ou PDFium selon l'outil),
   à évaluer au J3 avec les mesures de performance.
+
+## Jalons
+
+J0 squelette · J1 signature visuelle · J2 signature par certificat ·
+J3 organiser · J4 optimiser et sécuriser · J5 convertir vers PDF et OCR ·
+J6 éditeur, formulaires, censure · J7 comparer, PDF/A, PDF → images,
+Markdown et Office · J8 flux de travail, CLI, numérisation, intégration
+système · J9 intelligence locale (Ollama), paquets, signature de code, doc ·
+**J10 connecteurs d'IA en ligne** (ajouté le 2026-12-02).
+
+### J10 — connecteurs d'IA en ligne (prévu)
+
+Tâches d'écriture sur le texte d'un PDF : améliorer, corriger
+(orthographe, grammaire), rédiger ou reformuler, résumer, traduire.
+Fournisseurs visés : Anthropic (Claude), Google (Gemini), OpenAI
+(ChatGPT), Alibaba (Qwen), Mistral, DeepSeek, et tout service compatible
+avec l'API OpenAI (adresse configurable).
+
+C'est la seule exception voulue au principe « aucun fichier ne quitte la
+machine ». Garde-fous :
+
+- désactivé par défaut, activé fournisseur par fournisseur ;
+- clés d'API fournies par l'utilisateur, rangées dans le trousseau
+  système (comme la clé du coffre), jamais écrites en clair ni
+  journalisées ;
+- aucun envoi sans action explicite ; avant chaque envoi, l'interface
+  montre le fournisseur, le modèle et l'extrait exact transmis (pas le
+  fichier entier par défaut) ;
+- le modèle local (J9) reste proposé en premier quand il est présent ;
+- les réponses sont des propositions : l'utilisateur les relit et les
+  applique (calques de l'éditeur ou export), jamais d'écriture
+  automatique dans le PDF.

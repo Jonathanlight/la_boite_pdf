@@ -4,6 +4,7 @@ import { PasswordDialog } from "@/components/PasswordDialog";
 import { Sidebar } from "@/components/Sidebar";
 import { bridge } from "@/lib/bridge";
 import { Home } from "@/screens/Home";
+import { CompareScreen } from "@/screens/CompareScreen";
 import { EditScreen } from "@/screens/EditScreen";
 import { FormsScreen } from "@/screens/FormsScreen";
 import { HtmlScreen } from "@/screens/HtmlScreen";
@@ -73,6 +74,7 @@ export function App() {
       {screen.name === "edit" && <EditScreen key={screen.path} path={screen.path} />}
       {screen.name === "forms" && <FormsScreen key={screen.path} path={screen.path} />}
       {screen.name === "redact" && <RedactScreen key={screen.path} path={screen.path} />}
+      {screen.name === "compare" && <CompareScreen key={`${screen.oldPath}|${screen.newPath}`} oldPath={screen.oldPath} newPath={screen.newPath} />}
       <PasswordDialog />
     </div>
   );

@@ -6,9 +6,13 @@ use std::sync::Arc;
 use crate::tool::DynTool;
 
 pub mod common;
+#[cfg(feature = "pdfium")]
+pub mod compare;
 pub mod compress;
 pub mod crop;
 pub mod forms;
+#[cfg(feature = "pdfium")]
+pub mod from_pdf;
 pub mod images_to_pdf;
 pub mod merge;
 #[cfg(feature = "pdfium")]
@@ -16,6 +20,9 @@ pub mod ocr;
 pub mod office;
 pub mod organize;
 pub mod page_numbers;
+#[cfg(feature = "pdfium")]
+pub mod pdf_to_images;
+pub mod pdfa;
 pub mod protect;
 #[cfg(feature = "pdfium")]
 pub mod redact;
@@ -46,10 +53,23 @@ pub fn registry() -> Vec<Arc<dyn DynTool>> {
         Arc::new(office::WORD),
         Arc::new(office::POWERPOINT),
         Arc::new(office::EXCEL),
+        Arc::new(pdfa::Pdfa),
         #[cfg(feature = "pdfium")]
         Arc::new(ocr::Ocr),
         #[cfg(feature = "pdfium")]
         Arc::new(redact::Redact),
+        #[cfg(feature = "pdfium")]
+        Arc::new(compare::Compare),
+        #[cfg(feature = "pdfium")]
+        Arc::new(pdf_to_images::PdfToImages),
+        #[cfg(feature = "pdfium")]
+        Arc::new(from_pdf::MARKDOWN),
+        #[cfg(feature = "pdfium")]
+        Arc::new(from_pdf::WORD),
+        #[cfg(feature = "pdfium")]
+        Arc::new(from_pdf::POWERPOINT),
+        #[cfg(feature = "pdfium")]
+        Arc::new(from_pdf::EXCEL),
     ]
 }
 

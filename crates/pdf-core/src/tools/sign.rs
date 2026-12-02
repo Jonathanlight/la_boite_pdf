@@ -100,7 +100,7 @@ fn base_font(f: Family, bold: bool, italic: bool) -> &'static str {
 }
 
 /// Largeur d'un texte WinAnsi (l'italique a les métriques du romain).
-fn text_width(f: Family, bold: bool, bytes: &[u8], size: f64) -> f64 {
+pub(crate) fn text_width(f: Family, bold: bool, bytes: &[u8], size: f64) -> f64 {
     let table = match (f, bold) {
         (Family::Helvetica, false) => Some(&crate::metrics::HELVETICA),
         (Family::Helvetica, true) => Some(&crate::metrics::HELVETICA_BOLD),
@@ -117,7 +117,7 @@ fn text_width(f: Family, bold: bool, bytes: &[u8], size: f64) -> f64 {
 }
 
 /// Coupe un texte en lignes qui tiennent dans `width`.
-fn wrap_lines(text: &str, f: Family, bold: bool, size: f64, width: f64) -> Vec<Vec<u8>> {
+pub(crate) fn wrap_lines(text: &str, f: Family, bold: bool, size: f64, width: f64) -> Vec<Vec<u8>> {
     let mut lines = Vec::new();
     for para in text.split('\n') {
         let mut line: Vec<u8> = Vec::new();
@@ -262,7 +262,7 @@ pub fn win_ansi(text: &str) -> Vec<u8> {
         .collect()
 }
 
-fn pdf_string_literal(bytes: &[u8]) -> Vec<u8> {
+pub(crate) fn pdf_string_literal(bytes: &[u8]) -> Vec<u8> {
     let mut out = vec![b'('];
     for &b in bytes {
         if matches!(b, b'(' | b')' | b'\\') {

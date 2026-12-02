@@ -21,10 +21,11 @@ use serde::{Deserialize, Serialize};
 use super::common::{file_name, open_all, produce};
 use super::compress::encode_jpeg;
 use crate::error::{Error, Result};
-use crate::geometry::{page_geometry, PageGeometry};
+use crate::geometry::page_geometry;
 use crate::metrics;
 use crate::raster;
 use crate::svg::fmt_num;
+use crate::textlayer::{line_rects, load, page_glyphs, Glyph};
 use crate::tool::{Category, InputFile, InputMode, Produced, RunContext, Tool, ToolMeta};
 
 /// Zone à censurer, en fractions de la page affichée.
@@ -122,81 +123,6 @@ pub struct Match {
     pub zones: Vec<Zone>,
 }
 
-struct PageChar {
-    text: String,
-    /// Rectangle en points affichés (gauche, haut, droite, bas).
-    rect: [f64; 4],
-    font_size: f64,
-}
-
-fn to_display(g: &PageGeometry, r: &PdfRect) -> Option<[f64; 4]> {
-    let inv = g.display_to_user.invert()?;
-    let pts = [
-        (f64::from(r.left().value), f64::from(r.bottom().value)),
-        (f64::from(r.right().value), f64::from(r.bottom().value)),
-        (f64::from(r.left().value), f64::from(r.top().value)),
-        (f64::from(r.right().value), f64::from(r.top().value)),
-    ]
-    .map(|(x, y)| inv.apply(x, y));
-    let xs = pts.map(|p| p.0);
-    let ys = pts.map(|p| p.1);
-    Some([
-        xs.iter().copied().fold(f64::MAX, f64::min),
-        ys.iter().copied().fold(f64::MAX, f64::min),
-        xs.iter().copied().fold(f64::MIN, f64::max),
-        ys.iter().copied().fold(f64::MIN, f64::max),
-    ])
-}
-
-/// Caractères d'une page, avec leur rectangle affiché.
-fn page_chars(page: &PdfPage<'_>, g: &PageGeometry) -> Vec<PageChar> {
-    let Ok(text) = page.text() else { return vec![] };
-    text.chars()
-        .iter()
-        .filter_map(|c| {
-            let s = c.unicode_string()?;
-            let rect = to_display(g, &c.loose_bounds().ok()?)?;
-            Some(PageChar {
-                text: s,
-                rect,
-                font_size: f64::from(c.scaled_font_size().value),
-            })
-        })
-        .collect()
-}
-
-/// Rectangles englobants d'une suite de caractères, un par ligne.
-fn line_rects(chars: &[&PageChar]) -> Vec<[f64; 4]> {
-    let mut out: Vec<[f64; 4]> = Vec::new();
-    for c in chars {
-        if c.text.trim().is_empty() {
-            continue;
-        }
-        match out.last_mut() {
-            Some(r)
-                if (c.rect[1] - r[1]).abs() < (r[3] - r[1]) * 0.5 && c.rect[0] >= r[0] - 2.0 =>
-            {
-                r[0] = r[0].min(c.rect[0]);
-                r[1] = r[1].min(c.rect[1]);
-                r[2] = r[2].max(c.rect[2]);
-                r[3] = r[3].max(c.rect[3]);
-            }
-            _ => out.push(c.rect),
-        }
-    }
-    out
-}
-
-fn load<'a>(pdfium: &'a Pdfium, input: &InputFile) -> Result<PdfDocument<'a>> {
-    let pw = input.password.as_ref().map(|p| p.expose());
-    pdfium
-        .load_pdf_from_file(&input.path, pw)
-        .map_err(|e| Error::MalformedPdf {
-            path: input.path.clone(),
-            detail: e.to_string(),
-        })
-}
-
 /// Cherche les motifs dans tout le document.
 pub fn find(input: &InputFile, patterns: &[Pattern]) -> Result<Vec<Match>> {
     let regexes: Vec<Regex> = patterns.iter().map(Pattern::regex).collect::<Result<_>>()?;
@@ -211,7 +137,7 @@ pub fn find(input: &InputFile, patterns: &[Pattern]) -> Result<Vec<Match>> {
             continue;
         };
         let g = page_geometry(&geometry.doc, pid);
-        let chars = page_chars(&page, &g);
+        let chars = page_glyphs(&page, &g);
         // Texte de la page et position (en octets) de chaque caractère.
         let mut text = String::new();
         let mut starts = Vec::with_capacity(chars.len());
@@ -223,7 +149,7 @@ pub fn find(input: &InputFile, patterns: &[Pattern]) -> Result<Vec<Match>> {
             for m in re.find_iter(&text) {
                 let first = starts.partition_point(|s| *s < m.start());
                 let last = starts.partition_point(|s| *s < m.end());
-                let slice: Vec<&PageChar> = chars[first.min(chars.len())..last.min(chars.len())]
+                let slice: Vec<&Glyph> = chars[first.min(chars.len())..last.min(chars.len())]
                     .iter()
                     .collect();
                 let zones = line_rects(&slice)
@@ -490,7 +416,7 @@ impl Tool for Redact {
                 }
                 ops.push_str("cm /LbpPage Do Q\nBT 3 Tr\n");
                 let mut body = ops.into_bytes();
-                for c in page_chars(&page, &g) {
+                for c in page_glyphs(&page, &g) {
                     if rects.iter().any(|z| intersects(&c.rect, z)) {
                         continue;
                     }

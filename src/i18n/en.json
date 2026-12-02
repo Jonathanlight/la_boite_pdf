@@ -167,7 +167,8 @@
     "vault_wrong_password": "Wrong password.",
     "vault_weak_password": "Password too short (6 characters minimum).",
     "vault_locked": "The library is locked.",
-    "vault_auth_failed": "Authentication refused."
+    "vault_auth_failed": "Authentication refused.",
+    "not_conformant": "The document cannot be converted to the requested PDF/A level."
   },
   "warnings": {
     "output_not_encrypted": "The original file was protected; the output is not.",
@@ -175,7 +176,11 @@
     "digital_signature_appended": "Change appended after the digital signature: readers will report a modification after signing.",
     "protection_kept": "The original password protection was kept.",
     "already_optimized": "The file was already optimized: an identical copy was produced.",
-    "already_searchable": "Every page already contained text: none was recognized."
+    "already_searchable": "Every page already contained text: none was recognized.",
+    "pdfa_removed_content": "Elements forbidden in PDF/A were removed (see the report).",
+    "ocr_applied": "Scanned pages were recognized by OCR: check the text.",
+    "scanned_pages_without_ocr": "Pages without text (scanned) could not be turned into text.",
+    "no_tables_found": "No table found: text is placed line by line, one sheet per page."
   },
   "home": {
     "title_all": "All tools",
@@ -764,5 +769,57 @@
     "clean_metadata_hint": "Removes author, title, XMP and attachments from the document.",
     "warning_title": "Irreversible.",
     "warning_body": "Text and pixels under the areas are removed from the copy, not just hidden. Affected pages ({{count}}) are converted to images; their remaining text stays searchable."
+  },
+  "compare": {
+    "swap": "Swap versions",
+    "mode": "View",
+    "mode_side": "Side by side",
+    "mode_overlay": "Overlay",
+    "sync": "Synchronized scrolling",
+    "export": "Export report",
+    "panel": "Differences",
+    "computing": "Comparing…",
+    "differences": "{{count}} difference(s)",
+    "previous": "Previous difference",
+    "next": "Next difference",
+    "filter_all": "All",
+    "filter_changed": "Changed",
+    "filter_added": "Added",
+    "filter_removed": "Removed",
+    "kind_changed": "Changed",
+    "kind_added": "Added",
+    "kind_removed": "Removed",
+    "identical": "No text differences.",
+    "approximate": "Very different documents: the list is approximate.",
+    "overlay_hint": "Overlay: green shows what exists only in the new version, red what existed only in the old one. Pages are compared by number."
+  },
+  "pdf_images": {
+    "mode": "Content",
+    "mode_render": "One image per page",
+    "mode_extract": "Embedded images",
+    "format": "Format",
+    "dpi": "Resolution",
+    "dpi_hint": "72 dpi: screen; 150: document; 300: print.",
+    "quality": "JPEG quality",
+    "note_render": "Each selected page becomes an image. Several files are produced: the ZIP option groups them.",
+    "note_extract": "Images contained in the PDF are extracted at their original size. A repeated image (logo) is extracted once."
+  },
+  "pdfa": {
+    "level": "Conformance level",
+    "hint_1b": "PDF/A-1b: most compatible (older archives). Forbids transparency, layers and JPEG 2000.",
+    "hint_2b": "PDF/A-2b: recommended. Allows transparency and layers.",
+    "hint_3b": "PDF/A-3b: like 2b, and keeps attachments (e-invoices…).",
+    "what_title": "What the conversion does",
+    "what_body": "Embeds missing fonts (Liberation fonts, compatible metrics), adds an sRGB color profile and XMP metadata, removes scripts, forbidden actions and, for 1b and 2b, attachments. The file is only produced if the conformance check passes.",
+    "limits": "Not supported: CMYK colors, symbol or composite fonts that are not embedded. The built-in check covers the rules the conversion handles; a full validator (veraPDF) remains the reference."
+  },
+  "from_pdf": {
+    "ocr": "Recognize text on scanned pages",
+    "ocr_hint": "Runs OCR (Tesseract) on pages without text, if installed.",
+    "what_markdown": "Headings, paragraphs, lists, tables, links and images (images/ folder in a ZIP).",
+    "what_word": "Editable Word document: headings, paragraphs, lists, tables, links and images.",
+    "what_powerpoint": "One slide per page, editable text in place, images placed. A page without text becomes an image.",
+    "what_excel": "One sheet per detected table (with or without borders), numbers and percentages recognized.",
+    "fidelity": "The structure is rebuilt, not the exact layout: fonts, colors and drawings are not kept. Complex layouts (more than two columns, boxes) may be misread."
   }
 }

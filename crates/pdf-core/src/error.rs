@@ -48,6 +48,10 @@ pub enum Error {
     #[error("opération annulée")]
     Cancelled,
 
+    /// Conversion PDF/A impossible au niveau demandé (liste des causes).
+    #[error("conversion PDF/A impossible : {0}")]
+    NotConformant(String),
+
     #[error("erreur interne : {0}")]
     Internal(String),
 }
@@ -67,6 +71,7 @@ impl Error {
             Error::WrongInputCount { .. } => "wrong_input_count",
             Error::MissingComponent(_) => "missing_component",
             Error::Cancelled => "cancelled",
+            Error::NotConformant(_) => "not_conformant",
             Error::Internal(_) => "internal",
         }
     }
