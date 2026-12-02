@@ -48,7 +48,7 @@
     },
     "scan": {
       "name": "Numériser",
-      "description": "Depuis un scanner ou votre téléphone."
+      "description": "Photos ou téléphone : pages recadrées, redressées, nettoyées."
     },
     "compress": {
       "name": "Compresser",
@@ -193,7 +193,11 @@
     "local_title": "100 % local",
     "local_body": "Aucun fichier ne quitte cet ordinateur. Aucun compte.",
     "recents": "Récents",
-    "no_recents": "Les fichiers ouverts apparaîtront ici."
+    "no_recents": "Les fichiers ouverts apparaîtront ici.",
+    "opened_title": "Fichier ouvert",
+    "opened_one": "« {{name}} » : que voulez-vous faire ?",
+    "opened_many": "{{count}} fichiers ouverts : que voulez-vous faire ?",
+    "opened_dismiss": "Ignorer"
   },
   "nav": {
     "main": "Navigation principale",
@@ -324,7 +328,8 @@
     "ink_blue": "Bleu",
     "ink_custom": "Couleur personnalisée",
     "favorite": "Favori",
-    "add_to_library": "Ajouter à la bibliothèque"
+    "add_to_library": "Ajouter à la bibliothèque",
+    "import_mobile": "ou photographier la signature avec le téléphone"
   },
   "vault": {
     "title": "Mes signatures",
@@ -821,5 +826,75 @@
     "what_powerpoint": "Une diapositive par page, texte modifiable à son emplacement, images placées. Une page sans texte devient une image.",
     "what_excel": "Une feuille par tableau détecté (avec ou sans bordures), nombres et pourcentages reconnus.",
     "fidelity": "La structure est reconstruite, pas la mise en page exacte : polices, couleurs et dessins ne sont pas repris. Les mises en page complexes (plus de deux colonnes, encadrés) peuvent être mal interprétées."
+  },
+  "workflows": {
+    "list": "Flux enregistrés",
+    "new": "Nouveau flux",
+    "none": "Aucun flux pour l'instant.",
+    "import": "Importer…",
+    "export": "Exporter…",
+    "save": "Enregistrer",
+    "saved": "Flux enregistré.",
+    "exported": "Flux exporté : {{name}}",
+    "name": "Nom du flux",
+    "name_placeholder": "Nom du flux (ex. Archiver les factures)",
+    "add_step": "Ajouter une étape",
+    "choose_tool": "Choisir un outil…",
+    "hint": "Un flux enchaîne des outils : les fichiers produits par une étape passent à la suivante. Exemple : Fusionner → Compresser → Signer → Protéger. Il se lance sur des fichiers, sur un dossier surveillé, ou en ligne de commande : laboitepdf run flux.json *.pdf",
+    "up": "Monter",
+    "down": "Descendre",
+    "run": "Exécution",
+    "run_on_files": "Lancer sur des fichiers",
+    "run_button": "Lancer sur {{count}} fichier(s)",
+    "watch": "Dossier surveillé",
+    "watch_hint": "Chaque nouveau PDF déposé dans le dossier passe par le flux ; les résultats vont dans « traités ». Enregistrez le flux d'abord. La surveillance s'arrête à la fermeture de l'app.",
+    "watch_start": "Surveiller un dossier…",
+    "watch_stop": "Arrêter la surveillance",
+    "watch_started": "Surveillance de « {{folder}} » : résultats dans « {{out}} ».",
+    "watching": "Dossier surveillé",
+    "sign_pages": "Pages",
+    "sign_corner": "Position",
+    "pages_last": "Dernière page",
+    "pages_first": "Première page",
+    "pages_all": "Toutes les pages",
+    "corner_bottom_right": "En bas à droite",
+    "corner_bottom_left": "En bas à gauche",
+    "corner_top_right": "En haut à droite",
+    "sign_note": "Le flux garde seulement une référence à la signature : la bibliothèque doit être déverrouillée au lancement. Pas de dossier surveillé pour un flux qui signe."
+  },
+  "scan": {
+    "import": "Importer des images…",
+    "from_mobile": "Depuis le téléphone",
+    "create": "Créer le PDF ({{count}} p.)",
+    "pages": "Pages",
+    "page_n": "Page {{n}}",
+    "empty": "Aucune page.",
+    "intro": "Importez des photos ou des images de documents, ou envoyez-les depuis votre téléphone. Elles sont recadrées, redressées et nettoyées.",
+    "settings": "Traitements",
+    "crop": "Recadrer sur la feuille",
+    "deskew": "Redresser",
+    "mode": "Rendu",
+    "mode_color": "Couleur",
+    "mode_gray": "Gris",
+    "mode_black_white": "Noir et blanc",
+    "fit": "Ajusté à l'image",
+    "limits": "Recadrage : une feuille claire sur un fond plus sombre. Le redressement corrige jusqu'à 10°. La perspective (photo prise de biais) n'est pas corrigée. Les scanners connectés (TWAIN, WIA, SANE, ImageCapture) ne sont pas encore pris en charge : numérisez vers un fichier, puis importez-le.",
+    "qr_alt": "QR code à scanner avec le téléphone",
+    "mobile_steps": "Scannez ce QR code avec l'appareil photo du téléphone, sur le même Wi-Fi.",
+    "mobile_security": "Serveur temporaire sur le réseau local, protégé par un lien secret ; arrêté à la fermeture. Connexion non chiffrée : à utiliser sur un réseau de confiance. Le pare-feu peut demander une autorisation.",
+    "mobile_stop": "Arrêter la réception",
+    "mobile_error": "Réception impossible : {{message}}",
+    "received": "{{count}} photo(s) reçue(s)"
+  },
+  "prefs": {
+    "title": "Préférences",
+    "output": "Dossier de sortie par défaut",
+    "output_same": "À côté de chaque fichier d'origine.",
+    "output_folder": "Dans « {{name}} ».",
+    "choose": "Choisir un dossier…",
+    "reset_output": "À côté de l'original",
+    "language": "Langue",
+    "language_system": "Langue du système",
+    "updates_note": "Les mises à jour automatiques (désactivables) arriveront avec les versions signées des installeurs. L'app ne se connecte jamais d'elle-même à Internet."
   }
 }

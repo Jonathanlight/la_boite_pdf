@@ -17,6 +17,7 @@ pub mod paginate;
 pub mod pdfa;
 pub mod progress;
 pub mod qpdf;
+pub mod scan;
 pub mod secret;
 pub mod sidecar;
 pub mod svg;
@@ -24,6 +25,7 @@ pub mod tool;
 pub mod tools;
 #[cfg(feature = "vectorize")]
 pub mod vectorize;
+pub mod workflow;
 pub mod workspace;
 
 #[cfg(feature = "pdfium")]

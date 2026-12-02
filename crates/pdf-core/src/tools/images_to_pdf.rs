@@ -90,7 +90,7 @@ pub fn thumbnail_png(path: &Path, max: u32) -> Result<Vec<u8>> {
     Ok(png)
 }
 
-fn load_image(path: &Path) -> Result<(Vec<u8>, Option<ImageFormat>, DynamicImage)> {
+pub(crate) fn load_image(path: &Path) -> Result<(Vec<u8>, Option<ImageFormat>, DynamicImage)> {
     let ext = path
         .extension()
         .map(|e| e.to_string_lossy().to_lowercase())

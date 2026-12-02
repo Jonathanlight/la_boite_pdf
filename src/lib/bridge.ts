@@ -223,6 +223,38 @@ export interface Comparison {
   approximate: boolean;
 }
 
+export interface WorkflowStep {
+  tool: string;
+  options: unknown;
+}
+
+export interface SavedWorkflow {
+  id: string;
+  name: string;
+  steps: WorkflowStep[];
+  updated_at: number;
+}
+
+export type WatchEvent =
+  | { type: "processed"; workflow: string; file: string; outputs: string[] }
+  | { type: "failed"; workflow: string; file: string; message: string };
+
+export interface ScanEnhance {
+  crop: boolean;
+  deskew: boolean;
+  mode: "color" | "gray" | "black_white";
+}
+
+export interface OpenRequest {
+  action: string | null;
+  files: string[];
+}
+
+export interface Prefs {
+  output_dir: string | null;
+  language: "fr" | "en" | null;
+}
+
 export function isErrorPayload(e: unknown): e is ErrorPayload {
   return typeof e === "object" && e !== null && "code" in e && "message" in e;
 }
@@ -250,6 +282,32 @@ export const bridge = {
     invoke<[number, number, number, number] | null>("detect_content_box", { input, page }),
   findRedactions: (input: InputFile, patterns: RedactPattern[]) => invoke<RedactMatch[]>("find_redactions", { input, patterns }),
   comparePdfs: (old: InputFile, next: InputFile) => invoke<Comparison>("compare_pdfs", { old, new: next }),
+  workflowList: () => invoke<SavedWorkflow[]>("workflow_list"),
+  workflowSave: (id: string | null, workflow: { name: string; steps: WorkflowStep[] }) => invoke<SavedWorkflow>("workflow_save", { id, workflow }),
+  workflowDelete: (id: string) => invoke<null>("workflow_delete", { id }),
+  workflowExport: (id: string, path: string) => invoke<null>("workflow_export", { id, path }),
+  workflowImport: (path: string) => invoke<SavedWorkflow>("workflow_import", { path }),
+  workflowWatchStart: (id: string, folder: string) => invoke<string>("workflow_watch_start", { id, folder }),
+  workflowWatchStop: (id: string) => invoke<boolean>("workflow_watch_stop", { id }),
+  workflowWatching: () => invoke<string[]>("workflow_watching"),
+  onWatchEvent: (cb: (e: WatchEvent) => void): Promise<UnlistenFn> =>
+    listen<WatchEvent>("watch-event", (e) => {
+      cb(e.payload);
+    }),
+  mobileStart: () => invoke<{ url: string; qr_svg: string }>("mobile_start"),
+  mobileStop: () => invoke<null>("mobile_stop"),
+  onMobileUpload: (cb: (path: string) => void): Promise<UnlistenFn> =>
+    listen<string>("mobile-upload", (e) => {
+      cb(e.payload);
+    }),
+  scanPreview: async (path: string, enhance: ScanEnhance) => new Uint8Array(await invoke<ArrayBuffer>("scan_preview", { path, enhance })),
+  prefsGet: () => invoke<Prefs>("prefs_get"),
+  prefsSet: (prefs: Prefs) => invoke<Prefs>("prefs_set", { prefs }),
+  launchRequest: () => invoke<OpenRequest | null>("launch_request"),
+  onOpenFiles: (cb: (r: OpenRequest) => void): Promise<UnlistenFn> =>
+    listen<OpenRequest>("open-files", (e) => {
+      cb(e.payload);
+    }),
   listFormFields: (input: InputFile) => invoke<FieldInfo[]>("list_form_fields", { input }),
   imagePreview: async (path: string) => new Uint8Array(await invoke<ArrayBuffer>("image_preview", { path })),
   vectorize: (path: string, options: VectorizeOptions) =>

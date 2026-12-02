@@ -5,9 +5,13 @@ mod certs;
 mod commands;
 mod grants;
 mod html;
+mod launch;
+mod mobile;
+mod prefs;
 mod sidecars;
 mod state;
 mod vault;
+mod workflows;
 
 use std::sync::Arc;
 
@@ -26,6 +30,11 @@ pub fn run() {
         .init();
 
     let app = tauri::Builder::default()
+        // En premier : une seconde instance transmet ses fichiers puis quitte.
+        .plugin(tauri_plugin_single_instance::init(|app, args, cwd| {
+            let req = launch::parse(&args, Some(std::path::Path::new(&cwd)));
+            launch::deliver(app, req);
+        }))
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .setup(|app| {
@@ -58,10 +67,19 @@ pub fn run() {
                 );
             }
             app.manage(state);
-            app.manage(Arc::new(Grants::new(&data)));
+            let grants = Arc::new(Grants::new(&data));
+            app.manage(prefs::PrefsState::load(&data, &grants));
+            app.manage(grants);
             let vault = VaultState::new(&data);
             VaultState::spawn_auto_lock(Arc::clone(&vault), app.handle().clone());
             app.manage(vault);
+            app.manage(workflows::WorkflowStore::new(&data));
+            app.manage(Arc::new(mobile::MobileState::default()));
+            app.manage(Arc::new(launch::LaunchState::default()));
+            // Fichiers passés au premier lancement (Windows, Linux).
+            let args: Vec<String> = std::env::args().collect();
+            let cwd = std::env::current_dir().ok();
+            launch::deliver(app.handle(), launch::parse(&args, cwd.as_deref()));
             #[cfg(debug_assertions)]
             html::selftest(app.handle());
             Ok(())
@@ -118,6 +136,20 @@ pub fn run() {
             certs::verify_signatures,
             html::html_to_pdf,
             commands::ocr_languages,
+            launch::launch_request,
+            prefs::prefs_get,
+            prefs::prefs_set,
+            mobile::mobile_start,
+            mobile::mobile_stop,
+            commands::scan_preview,
+            workflows::workflow_list,
+            workflows::workflow_save,
+            workflows::workflow_delete,
+            workflows::workflow_export,
+            workflows::workflow_import,
+            workflows::workflow_watch_start,
+            workflows::workflow_watch_stop,
+            workflows::workflow_watching,
         ])
         .build(tauri::generate_context!());
 
@@ -130,6 +162,22 @@ pub fn run() {
     };
 
     app.run(|handle, event| {
+        // macOS : fichiers ouverts depuis le Finder (« Ouvrir avec », icône).
+        #[cfg(target_os = "macos")]
+        if let RunEvent::Opened { urls } = &event {
+            let files = urls
+                .iter()
+                .filter_map(|u| u.to_file_path().ok())
+                .filter(|p| p.extension().is_some_and(|e| e.eq_ignore_ascii_case("pdf")))
+                .collect();
+            launch::deliver(
+                handle,
+                launch::OpenRequest {
+                    action: None,
+                    files,
+                },
+            );
+        }
         if let RunEvent::Exit = event {
             if let Some(state) = handle.try_state::<AppState>() {
                 state.shutdown();

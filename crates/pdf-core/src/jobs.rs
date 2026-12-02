@@ -106,7 +106,14 @@ impl JobQueue {
         self.running.lock().insert(job, cancel.clone());
 
         let meta = req.tool.meta();
-        let groups: Vec<Vec<InputFile>> = match meta.input_mode {
+        // Un flux traite le lot d'un bloc s'il contient une fusion.
+        let mode = if meta.id == "workflow" {
+            serde_json::from_value::<crate::workflow::WorkflowOptions>(req.options.clone())
+                .map_or(meta.input_mode, |o| crate::workflow::input_mode(&o))
+        } else {
+            meta.input_mode
+        };
+        let groups: Vec<Vec<InputFile>> = match mode {
             InputMode::PerFile => req.inputs.into_iter().map(|i| vec![i]).collect(),
             InputMode::All => vec![req.inputs],
         };

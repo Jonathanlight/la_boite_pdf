@@ -1,9 +1,11 @@
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { CATALOG, CATEGORY_ORDER } from "@/tools/catalog";
 import { baseName, useUi, type ThemePref } from "@/stores/ui";
 
 import { Icon, ICONS } from "./Icon";
+import { PrefsDialog } from "./PrefsDialog";
 import { Logo } from "./Logo";
 
 const THEMES: { value: ThemePref; icon: string }[] = [
@@ -15,6 +17,7 @@ const THEMES: { value: ThemePref; icon: string }[] = [
 export function Sidebar() {
   const { t } = useTranslation();
   const { category, setCategory, screen, recents, go, addRecent, theme, setTheme } = useUi();
+  const [prefsOpen, setPrefsOpen] = useState(false);
 
   const counts = Object.fromEntries(
     CATEGORY_ORDER.map((c) => [
@@ -107,6 +110,11 @@ export function Sidebar() {
       </div>
 
       <div className="mt-auto flex flex-col gap-3">
+        <button type="button" onClick={() => { setPrefsOpen(true); }} className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm hover:bg-sunken">
+          <Icon d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" size={16} className="shrink-0" />
+          {t("prefs.title")}
+        </button>
+        <PrefsDialog open={prefsOpen} onClose={() => { setPrefsOpen(false); }} />
         <div role="radiogroup" aria-label={t("nav.theme")} className="flex gap-1 rounded-lg bg-sunken p-1">
           {THEMES.map(({ value, icon }) => (
             <button

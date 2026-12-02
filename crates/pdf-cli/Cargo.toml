@@ -12,7 +12,7 @@ name = "laboitepdf"
 path = "src/main.rs"
 
 [dependencies]
-pdf-core.workspace = true
+pdf-core = { workspace = true, features = ["pdfium"] }
 clap.workspace = true
 serde_json.workspace = true
 zeroize.workspace = true

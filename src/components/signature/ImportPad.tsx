@@ -3,13 +3,14 @@
  * l'éclairage, applique le seuil et vectorise ; l'aperçu noir et blanc
  * permet de régler le seuil et de tracer le recadrage.
  */
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { bridge, isErrorPayload } from "@/lib/bridge";
 import { svgDataUrl } from "@/lib/signature/svg";
 
 import { Icon, ICONS } from "../Icon";
+import { MobileReceiver } from "../scan/MobileReceiver";
 
 type Crop = [number, number, number, number];
 
@@ -58,6 +59,15 @@ export function ImportPad({ color, onChange }: { color: string; onChange: (svg: 
     };
   }, [path, threshold, crop, onChange]);
 
+  const [mobile, setMobile] = useState(false);
+  // Signature photographiée avec le téléphone : la dernière photo reçue.
+  const fromMobile = useCallback((file: string) => {
+    setMobile(false);
+    setPath(file);
+    setThreshold(null);
+    setCrop(null);
+  }, []);
+
   const pick = async () => {
     const [file] = await bridge.pickFiles(EXTENSIONS, false);
     if (file) {
@@ -76,6 +86,10 @@ export function ImportPad({ color, onChange }: { color: string; onChange: (svg: 
     };
   };
 
+  if (mobile) {
+    return <MobileReceiver onFile={fromMobile} onClose={() => { setMobile(false); }} />;
+  }
+
   if (!path) {
     return (
       <div className="flex h-[300px] flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed border-line-strong bg-surface-2 text-center">
@@ -84,6 +98,9 @@ export function ImportPad({ color, onChange }: { color: string; onChange: (svg: 
         <p className="max-w-sm text-xs text-muted">{t("sig.import_hint")}</p>
         <button type="button" onClick={() => void pick()} className="h-10 rounded-[10px] bg-accent px-5 text-sm font-semibold text-on-accent hover:bg-accent-hover">
           {t("sig.import_choose")}
+        </button>
+        <button type="button" onClick={() => { setMobile(true); }} className="text-[13px] font-medium text-accent-text hover:underline">
+          {t("sig.import_mobile")}
         </button>
       </div>
     );

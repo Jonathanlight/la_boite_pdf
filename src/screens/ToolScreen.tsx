@@ -44,7 +44,7 @@ async function inspect(path: string): Promise<FileItem> {
   }
 }
 
-export function ToolScreen({ toolId }: { toolId: string }) {
+export function ToolScreen({ toolId, initialFiles }: { toolId: string; initialFiles?: string[] }) {
   const { t } = useTranslation();
   const { go, addRecent } = useUi();
   const addJob = useJobs((s) => s.add);
@@ -65,7 +65,7 @@ export function ToolScreen({ toolId }: { toolId: string }) {
   const [files, setFiles] = useState<FileItem[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
   const [options, setOptions] = useState<unknown>(ui?.defaults ?? {});
-  const [outputDir, setOutputDir] = useState<string | null>(null);
+  const [outputDir, setOutputDir] = useState<string | null>(() => useUi.getState().prefs.output_dir);
   const [suffix, setSuffix] = useState(ui?.suffix ?? "");
   const [zip, setZip] = useState(false);
   const [keepProtection, setKeepProtection] = useState(true);
@@ -98,6 +98,13 @@ export function ToolScreen({ toolId }: { toolId: string }) {
     },
     [addRecent, pdfInput],
   );
+
+  // Fichiers transmis par le système (menu contextuel, « Ouvrir avec »).
+  useEffect(() => {
+    if (initialFiles && initialFiles.length > 0) addFiles(initialFiles);
+    // Une seule fois, à l'ouverture de l'écran.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const { hovering, rejected, choose } = useFileDrop(accepts, addFiles);
 

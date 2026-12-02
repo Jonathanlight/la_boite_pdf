@@ -5,13 +5,13 @@
  */
 import { create } from "zustand";
 
-import { bridge } from "@/lib/bridge";
+import { bridge, type Prefs } from "@/lib/bridge";
 
 import type { CategoryFilter } from "@/tools/catalog";
 
 export type Screen =
   | { name: "home" }
-  | { name: "tool"; toolId: string }
+  | { name: "tool"; toolId: string; files?: string[] }
   | { name: "sign"; path: string }
   | { name: "organize"; path: string }
   | { name: "edit"; path: string }
@@ -19,7 +19,9 @@ export type Screen =
   | { name: "redact"; path: string }
   | { name: "compare"; oldPath: string; newPath: string }
   | { name: "library" }
-  | { name: "html" };
+  | { name: "html" }
+  | { name: "workflows" }
+  | { name: "scan" };
 
 export type ThemePref = "system" | "light" | "dark";
 
@@ -54,6 +56,11 @@ interface UiState {
   query: string;
   theme: ThemePref;
   recents: string[];
+  /** Fichiers ouverts avec l'app (« Ouvrir avec »), en attente d'une action. */
+  opened: string[];
+  setOpened: (files: string[]) => void;
+  prefs: Prefs;
+  setPrefs: (p: Prefs) => void;
   go: (screen: Screen) => void;
   setCategory: (c: CategoryFilter) => void;
   setQuery: (q: string) => void;
@@ -68,6 +75,14 @@ export const useUi = create<UiState>((set) => ({
   query: "",
   theme: load<ThemePref>(THEME_KEY, "system"),
   recents: [],
+  opened: [],
+  setOpened: (opened) => {
+    set({ opened });
+  },
+  prefs: { output_dir: null, language: null },
+  setPrefs: (prefs) => {
+    set({ prefs });
+  },
   go: (screen) => {
     set({ screen });
   },
