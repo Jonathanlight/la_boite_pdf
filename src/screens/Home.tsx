@@ -130,6 +130,7 @@ export function Home() {
                   onClick={() => {
                     if (tool.id === "sign") void openForSigning();
                     else if (tool.id === "organize") void openIn("organize");
+                    else if (tool.id === "html_to_pdf") go({ name: "html" });
                     else go({ name: "tool", toolId: tool.id });
                   }}
                   className={`flex h-full min-h-24 w-full flex-col gap-2.5 rounded-xl border border-line bg-surface p-4 text-left transition-all hover:-translate-y-px hover:border-line-strong hover:shadow-card ${

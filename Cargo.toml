@@ -30,7 +30,9 @@ aes-gcm = "0.10"
 keyring = "4"
 
 [workspace.lints.rust]
-unsafe_code = "forbid"
+# `deny` plutôt que `forbid` : seul src-tauri/src/html (appels aux moteurs web
+# natifs pour HTML → PDF) l'autorise, localement et avec justification.
+unsafe_code = "deny"
 
 [workspace.lints.clippy]
 unwrap_used = "deny"

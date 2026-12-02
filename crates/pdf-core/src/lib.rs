@@ -12,9 +12,11 @@ pub mod output;
 #[cfg(feature = "pades")]
 pub mod pades;
 pub mod pages;
+pub mod paginate;
 pub mod progress;
 pub mod qpdf;
 pub mod secret;
+pub mod sidecar;
 pub mod svg;
 pub mod tool;
 pub mod tools;

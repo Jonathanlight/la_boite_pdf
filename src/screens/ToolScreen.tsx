@@ -51,7 +51,16 @@ export function ToolScreen({ toolId }: { toolId: string }) {
   const entry = CATALOG.find((x) => x.id === toolId);
   const ui = TOOL_UI[toolId];
   const available = isAvailable(toolId) && ui !== undefined;
-  const accepts = ["pdf"];
+  const accepts = ui?.accepts ?? ["pdf"];
+  const pdfInput = accepts.includes("pdf");
+  const [missing, setMissing] = useState<string | null>(null);
+  useEffect(() => {
+    if (!ui?.requires) return;
+    const id = ui.requires;
+    void bridge.sidecarStatus().then((list) => {
+      setMissing(list.find((s) => s.id === id)?.found === false ? id : null);
+    });
+  }, [ui?.requires]);
 
   const [files, setFiles] = useState<FileItem[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
@@ -77,6 +86,7 @@ export function ToolScreen({ toolId }: { toolId: string }) {
       fresh.forEach((p) => known.current.add(p));
       setFiles((prev) => [...prev, ...fresh.map((path) => ({ path }))]);
       setSelected((s) => s ?? fresh[0] ?? null);
+      if (!pdfInput) return;
       // Inspection séquentielle : une seule demande de mot de passe à la fois.
       void (async () => {
         for (const p of fresh) {
@@ -86,12 +96,12 @@ export function ToolScreen({ toolId }: { toolId: string }) {
         }
       })();
     },
-    [addRecent],
+    [addRecent, pdfInput],
   );
 
   const { hovering, rejected, choose } = useFileDrop(accepts, addFiles);
 
-  const ready = files.filter((f) => f.info);
+  const ready = files.filter((f) => (pdfInput ? f.info : !f.error));
   const selectedItem = files.find((f) => f.path === selected) ?? files[0];
 
   const run = async () => {
@@ -151,7 +161,13 @@ export function ToolScreen({ toolId }: { toolId: string }) {
         </div>
       </header>
 
-      {!available ? (
+      {available && missing ? (
+        <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center">
+          <Icon d={ICONS.alert} size={28} className="text-warning" />
+          <p className="text-lg font-semibold">{t("tool.missing_title")}</p>
+          <p className="max-w-md text-sm text-muted">{t(`tool.missing_${missing}`)}</p>
+        </div>
+      ) : !available ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center">
           <span className="flex size-14 items-center justify-center rounded-2xl bg-sunken text-muted">
             <Icon d={entry?.icon ?? ICONS.file} size={26} />
@@ -205,7 +221,11 @@ export function ToolScreen({ toolId }: { toolId: string }) {
                           }`}
                         >
                           {ui.combined && <span className="absolute top-1 left-2 rounded bg-surface px-1.5 text-[11px] font-semibold text-muted shadow-card">{index + 1}</span>}
-                          {f.info ? (
+                          {!pdfInput ? (
+                            <div className="flex h-[102px] w-[72px] items-center justify-center rounded-[3px] bg-surface text-[11px] font-bold uppercase text-subtle shadow-[0_1px_3px_rgb(0_0_0/0.18)]">
+                              {f.path.split(".").pop()}
+                            </div>
+                          ) : f.info ? (
                             <span style={{ transform: `rotate(${rotations[f.path] ?? 0}deg)` }} className="transition-transform">
                               <PageThumb path={f.path} page={1} width={72} />
                             </span>
@@ -216,7 +236,9 @@ export function ToolScreen({ toolId }: { toolId: string }) {
                           )}
                           <span className="w-full truncate text-center text-xs font-medium" title={f.path}>{baseName(f.path)}</span>
                           <span className={`text-[11px] ${f.error ? "text-danger" : "text-subtle"}`}>
-                            {f.info
+                            {!pdfInput
+                              ? ""
+                              : f.info
                               ? f.info.encrypted
                                 ? `${t("files.locked")} · ${t("files.pages", { count: f.info.page_count })}`
                                 : t("files.pages", { count: f.info.page_count })
@@ -252,7 +274,7 @@ export function ToolScreen({ toolId }: { toolId: string }) {
                   </ul>
                 </div>
                 <div className="min-h-0 flex-1 bg-canvas">
-                  {selectedItem?.info && (
+                  {pdfInput && selectedItem?.info && (
                     <PageGrid key={selectedItem.path} path={selectedItem.path} pageCount={selectedItem.info.page_count} thumbWidth={120} />
                   )}
                 </div>

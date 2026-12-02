@@ -174,7 +174,8 @@
     "digital_signature_invalidated": "The original digital signature is invalidated by this change.",
     "digital_signature_appended": "Change appended after the digital signature: readers will report a modification after signing.",
     "protection_kept": "The original password protection was kept.",
-    "already_optimized": "The file was already optimized: an identical copy was produced."
+    "already_optimized": "The file was already optimized: an identical copy was produced.",
+    "already_searchable": "Every page already contained text: none was recognized."
   },
   "home": {
     "title_all": "All tools",
@@ -232,7 +233,11 @@
     "min_files_one": "Add at least {{count}} file.",
     "min_files_other": "Add at least {{count}} files.",
     "keep_protection": "Keep password protection",
-    "keep_protection_hint": "Produced files are re-encrypted with the same password and permissions."
+    "keep_protection_hint": "Produced files are re-encrypted with the same password and permissions.",
+    "missing_title": "Missing component",
+    "missing_qpdf": "This tool uses qpdf, which was not found on this computer. It will be included in the installer; meanwhile, install it (e.g. “brew install qpdf”).",
+    "missing_libreoffice": "This tool uses LibreOffice, which was not found on this computer. It will be included in the installer; meanwhile, install LibreOffice.",
+    "missing_tesseract": "This tool uses Tesseract (OCR), which was not found on this computer. It will be included in the installer; meanwhile, install Tesseract."
   },
   "rotate": {
     "angle": "Angle",
@@ -603,5 +608,52 @@
     "rotation": "Rotation",
     "below": "Below content",
     "below_hint": "The watermark goes behind the text; an opaque background may hide it."
+  },
+  "images": {
+    "order_hint": "Page order: that of the thumbnails ({{count}} images).",
+    "page_size": "Page size",
+    "size_a4": "A4",
+    "size_letter": "Letter",
+    "size_fit": "Fit to image",
+    "orientation": "Orientation",
+    "orient_auto": "Automatic",
+    "orient_portrait": "Portrait",
+    "orient_landscape": "Landscape",
+    "margin": "Margins",
+    "single": "One PDF for all images"
+  },
+  "office": {
+    "info": "Converted by LibreOffice, on this computer. Layout is usually faithful; differences are possible with missing fonts or Microsoft Office-specific features."
+  },
+  "ocr": {
+    "languages": "Document languages",
+    "no_languages": "No OCR language installed.",
+    "skip_text_pages": "Skip pages that already contain text",
+    "export_text": "Also export plain text (.txt)",
+    "note": "An invisible text layer is added over each page: appearance does not change, text becomes selectable and searchable. Quality depends on the scan.",
+    "lang_fra": "French",
+    "lang_eng": "English",
+    "lang_deu": "German",
+    "lang_spa": "Spanish",
+    "lang_ita": "Italian",
+    "lang_por": "Portuguese",
+    "lang_nld": "Dutch"
+  },
+  "html": {
+    "source": "Source",
+    "source_file": "HTML file",
+    "source_url": "Web page",
+    "choose_file": "Choose an HTML file…",
+    "url": "Address",
+    "url_hint": "The page is downloaded only when you click Convert.",
+    "paper": "Paper",
+    "viewport": "Simulated screen width",
+    "viewport_hint": "Renders the page as on a screen this wide.",
+    "hide_banners": "Hide cookie banners and floating elements",
+    "convert": "Convert to PDF",
+    "converting": "Converting…",
+    "done": "PDF created: {{name}}",
+    "network_note": "This tool's only network action: the page and its resources are loaded by the system web engine.",
+    "limits": "Rendered by the system web engine. A line of text may be split across two pages, and pages that require a login or infinite scrolling may be incomplete."
   }
 }

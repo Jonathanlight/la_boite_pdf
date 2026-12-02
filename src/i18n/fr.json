@@ -174,7 +174,8 @@
     "digital_signature_invalidated": "La signature numérique d'origine est invalidée par cette modification.",
     "digital_signature_appended": "Modification ajoutée après la signature numérique : les lecteurs signaleront un changement postérieur à la signature.",
     "protection_kept": "La protection par mot de passe d'origine a été conservée.",
-    "already_optimized": "Le fichier était déjà optimisé : une copie identique a été produite."
+    "already_optimized": "Le fichier était déjà optimisé : une copie identique a été produite.",
+    "already_searchable": "Toutes les pages contenaient déjà du texte : aucune n'a été reconnue."
   },
   "home": {
     "title_all": "Tous les outils",
@@ -232,7 +233,11 @@
     "min_files_one": "Ajoutez au moins {{count}} fichier.",
     "min_files_other": "Ajoutez au moins {{count}} fichiers.",
     "keep_protection": "Conserver la protection par mot de passe",
-    "keep_protection_hint": "Les fichiers produits sont rechiffrés avec le même mot de passe et les mêmes permissions."
+    "keep_protection_hint": "Les fichiers produits sont rechiffrés avec le même mot de passe et les mêmes permissions.",
+    "missing_title": "Composant manquant",
+    "missing_qpdf": "Cet outil utilise qpdf, introuvable sur cet ordinateur. Il sera inclus dans l'installeur ; en attendant, installez-le (par exemple « brew install qpdf »).",
+    "missing_libreoffice": "Cet outil utilise LibreOffice, introuvable sur cet ordinateur. Il sera inclus dans l'installeur ; en attendant, installez LibreOffice.",
+    "missing_tesseract": "Cet outil utilise Tesseract (OCR), introuvable sur cet ordinateur. Il sera inclus dans l'installeur ; en attendant, installez Tesseract."
   },
   "rotate": {
     "angle": "Angle",
@@ -603,5 +608,52 @@
     "rotation": "Rotation",
     "below": "Sous le contenu",
     "below_hint": "Le filigrane passe derrière le texte ; un fond opaque peut le masquer."
+  },
+  "images": {
+    "order_hint": "Ordre des pages : celui des vignettes ({{count}} images).",
+    "page_size": "Format de page",
+    "size_a4": "A4",
+    "size_letter": "Letter",
+    "size_fit": "Ajusté à l'image",
+    "orientation": "Orientation",
+    "orient_auto": "Automatique",
+    "orient_portrait": "Portrait",
+    "orient_landscape": "Paysage",
+    "margin": "Marges",
+    "single": "Un seul PDF pour toutes les images"
+  },
+  "office": {
+    "info": "Conversion par LibreOffice, sur cet ordinateur. La mise en page est généralement fidèle ; des différences sont possibles avec des polices absentes ou des fonctions propres à Microsoft Office."
+  },
+  "ocr": {
+    "languages": "Langues du document",
+    "no_languages": "Aucune langue OCR installée.",
+    "skip_text_pages": "Ignorer les pages qui contiennent déjà du texte",
+    "export_text": "Exporter aussi le texte brut (.txt)",
+    "note": "Un calque de texte invisible est ajouté au-dessus de chaque page : l'apparence ne change pas, le texte devient sélectionnable et indexable. La qualité dépend de celle du scan.",
+    "lang_fra": "Français",
+    "lang_eng": "Anglais",
+    "lang_deu": "Allemand",
+    "lang_spa": "Espagnol",
+    "lang_ita": "Italien",
+    "lang_por": "Portugais",
+    "lang_nld": "Néerlandais"
+  },
+  "html": {
+    "source": "Source",
+    "source_file": "Fichier HTML",
+    "source_url": "Page web",
+    "choose_file": "Choisir un fichier HTML…",
+    "url": "Adresse",
+    "url_hint": "La page est téléchargée uniquement quand vous cliquez sur Convertir.",
+    "paper": "Format",
+    "viewport": "Largeur d'écran simulée",
+    "viewport_hint": "Affiche la page comme sur un écran de cette largeur.",
+    "hide_banners": "Masquer les bandeaux cookies et les éléments flottants",
+    "convert": "Convertir en PDF",
+    "converting": "Conversion…",
+    "done": "PDF créé : {{name}}",
+    "network_note": "Seule action réseau de l'outil : la page et ses ressources sont chargées par le moteur web du système.",
+    "limits": "Rendu par le moteur web du système. Une ligne de texte peut être coupée entre deux pages, et les pages qui exigent une connexion ou du défilement infini peuvent être incomplètes."
   }
 }

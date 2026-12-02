@@ -4,6 +4,7 @@
 mod certs;
 mod commands;
 mod grants;
+mod html;
 mod sidecars;
 mod state;
 mod vault;
@@ -61,6 +62,8 @@ pub fn run() {
             let vault = VaultState::new(&data);
             VaultState::spawn_auto_lock(Arc::clone(&vault), app.handle().clone());
             app.manage(vault);
+            #[cfg(debug_assertions)]
+            html::selftest(app.handle());
             Ok(())
         })
         .on_window_event(|window, event| {
@@ -109,6 +112,8 @@ pub fn run() {
             certs::cert_create_test,
             certs::cert_sign,
             certs::verify_signatures,
+            html::html_to_pdf,
+            commands::ocr_languages,
         ])
         .build(tauri::generate_context!());
 
