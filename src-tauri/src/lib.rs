@@ -74,6 +74,7 @@ pub fn run() {
             commands::add_recent,
             commands::inspect_pdf,
             commands::detect_anchors,
+            commands::detect_content_box,
             commands::vectorize_signature,
             commands::submit_job,
             commands::cancel_job,

@@ -177,6 +177,17 @@ pub async fn detect_anchors(
     blocking(move || anchors::detect(&input, page)).await
 }
 
+/// Zone occupée par le contenu d'une page (rognage automatique).
+#[tauri::command]
+pub async fn detect_content_box(
+    grants: State<'_, Arc<Grants>>,
+    input: InputFile,
+    page: u32,
+) -> CmdResult<Option<[f64; 4]>> {
+    let input = checked_input(&grants, input)?;
+    blocking(move || pdf_core::raster::content_box(&input, page.saturating_sub(1))).await
+}
+
 #[tauri::command]
 pub async fn vectorize_signature(
     grants: State<'_, Arc<Grants>>,

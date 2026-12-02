@@ -230,6 +230,20 @@ impl JobShared {
                     .first()
                     .and_then(|i| i.path.parent())
                     .unwrap_or_else(|| Path::new("."));
+                let produced = if self.output.zip && produced.len() > 1 {
+                    let stem = inputs
+                        .first()
+                        .and_then(|i| i.path.file_stem())
+                        .map(|s| s.to_string_lossy().into_owned())
+                        .unwrap_or_else(|| "documents".into());
+                    vec![output::zip_produced(
+                        &produced,
+                        &scratch,
+                        format!("{stem}.zip"),
+                    )?]
+                } else {
+                    produced
+                };
                 let mut paths = Vec::with_capacity(produced.len());
                 let mut warnings = Vec::new();
                 for p in &produced {

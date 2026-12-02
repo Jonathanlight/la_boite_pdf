@@ -32,6 +32,7 @@ export interface InputFile {
 export interface OutputSettings {
   dir?: string | null;
   suffix?: string | null;
+  zip?: boolean;
 }
 
 export interface ErrorPayload {
@@ -168,6 +169,8 @@ export const bridge = {
   recentFiles: () => invoke<string[]>("recent_files"),
   addRecent: (path: string) => invoke<null>("add_recent", { path }),
   detectAnchors: (input: InputFile, page: number) => invoke<Anchor[]>("detect_anchors", { input, page }),
+  detectContentBox: (input: InputFile, page: number) =>
+    invoke<[number, number, number, number] | null>("detect_content_box", { input, page }),
   vectorize: (path: string, options: VectorizeOptions) =>
     invoke<Vectorized>("vectorize_signature", { path, options }),
 

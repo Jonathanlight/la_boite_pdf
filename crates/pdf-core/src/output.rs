@@ -15,6 +15,58 @@ pub struct OutputSettings {
     pub dir: Option<PathBuf>,
     /// Suffixe ajouté au nom. `None` : suffixe par défaut de l'outil.
     pub suffix: Option<String>,
+    /// Plusieurs fichiers produits par un même document : une archive ZIP.
+    pub zip: bool,
+}
+
+/// Regroupe des fichiers produits dans une archive ZIP (dans le dossier de
+/// travail). Les noms en double sont numérotés.
+pub fn zip_produced(
+    produced: &[Produced],
+    scratch: &Path,
+    archive_name: String,
+) -> Result<Produced> {
+    use std::io::Write as _;
+    let dest = scratch.join(format!("{}.zip", uuid::Uuid::new_v4()));
+    let file = fs::File::create(&dest).map_err(|e| Error::io(&dest, e))?;
+    let mut zip = zip::ZipWriter::new(file);
+    let opts = zip::write::SimpleFileOptions::default()
+        .compression_method(zip::CompressionMethod::Deflated);
+    let mut used = std::collections::HashSet::new();
+    for p in produced {
+        let mut name = sanitize_component(&p.file_name);
+        let mut n = 2;
+        while !used.insert(name.clone()) {
+            let path = Path::new(&p.file_name);
+            let stem = path
+                .file_stem()
+                .map(|s| s.to_string_lossy().into_owned())
+                .unwrap_or_default();
+            let ext = path
+                .extension()
+                .map(|e| format!(".{}", e.to_string_lossy()))
+                .unwrap_or_default();
+            name = sanitize_component(&format!("{stem} ({n}){ext}"));
+            n += 1;
+        }
+        zip.start_file(name, opts)
+            .map_err(|e| Error::Internal(e.to_string()))?;
+        let bytes = fs::read(&p.path).map_err(|e| Error::io(&p.path, e))?;
+        zip.write_all(&bytes).map_err(|e| Error::io(&dest, e))?;
+        let _ = fs::remove_file(&p.path);
+    }
+    zip.finish().map_err(|e| Error::Internal(e.to_string()))?;
+    let mut warnings: Vec<String> = produced
+        .iter()
+        .flat_map(|p| p.warnings.iter().cloned())
+        .collect();
+    warnings.sort();
+    warnings.dedup();
+    Ok(Produced {
+        path: dest,
+        file_name: archive_name,
+        warnings,
+    })
 }
 
 /// Déplace un fichier produit vers sa destination finale. Ne remplace
@@ -125,6 +177,7 @@ mod tests {
         let settings = OutputSettings {
             dir: None,
             suffix: Some(String::new()),
+            zip: false,
         };
         let p = produced(scratch.path(), "contrat.pdf");
         let dest = finalize(&p, &settings, "_x", out.path())?;
@@ -141,6 +194,7 @@ mod tests {
         let settings = OutputSettings {
             dir: Some(out.path().to_path_buf()),
             suffix: Some("/../_signe".into()),
+            zip: false,
         };
         let p = produced(scratch.path(), "devis.pdf");
         let dest = finalize(&p, &settings, "_x", Path::new("/nonexistent"))?;

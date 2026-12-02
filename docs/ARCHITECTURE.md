@@ -277,6 +277,43 @@ Limites : un PDF chiffré doit être déverrouillé avant une signature par
 certificat (lopdf chiffrerait aussi `/Contents`). PAdES B-T et la
 révocation ne sont pas faits (réseau).
 
+## Organiser (J3)
+
+Les outils Fusionner, Diviser et Organiser reposent sur `assemble.rs`. À
+partir de sources et d'un plan de pages (page k de la source i, rotation
+supplémentaire, ou page blanche), il construit un nouveau document :
+
+- les objets des sources sont renumérotés, puis réunis ;
+- chaque page du plan est une **copie** de la page source, avec ses
+  attributs hérités (Resources, MediaBox, CropBox, Rotate) rendus
+  explicites : une page peut donc être dupliquée ;
+- les liens internes et les actions GoTo sont redirigés vers les nouvelles
+  pages ; un lien vers une page retirée est supprimé ;
+- les signets d'origine sont reconstruits (fusion : un signet par fichier,
+  avec ses signets d'origine en dessous) ;
+- les champs de formulaire ne sont conservés que si leur source est reprise
+  entière et dans l'ordre ; sinon, leurs widgets sont retirés ;
+- **élagage et renumérotation** : une page extraite d'un PDF de 500 pages
+  pèse moins de 4 Ko (testé).
+
+Les autres outils de J3 :
+
+- **Numéros de pages** et Signer ajoutent du contenu via `content.rs`
+  (ressources copiées sur la page, contenu d'origine isolé par `q … Q`).
+  Le texte utilise les polices standard PDF (Helvetica, Times, Courier,
+  gras). Leurs largeurs (`metrics.rs`, générées par
+  `scripts/gen-font-metrics.mjs` à partir des métriques reprises par
+  pdf.js) permettent d'aligner exactement au centre ou à droite.
+- **Rogner** règle la `/CropBox`, dans le sens de lecture de la page,
+  rotation comprise. Le contenu masqué reste dans le fichier ; l'interface
+  le dit et renvoie vers Censurer. La détection automatique des marges
+  passe par un rendu PDFium (`raster::content_box`).
+- **ZIP** : `OutputSettings.zip` regroupe en une archive les fichiers
+  produits par un même document (Diviser).
+
+Performance mesurée en version optimisée : fusion de 100 PDF de 10 pages en
+0,22 s (objectif : moins de 5 s).
+
 ## Composants externes
 
 Ils sont détectés au démarrage (`src-tauri/src/sidecars.rs`), d'abord dans
@@ -320,6 +357,7 @@ blanche, par blocs de 8 Mo au plus.
 | Intégration cœur | `crates/pdf-core/tests/core.rs` | chiffré, corrompu, rotation héritée, file de tâches (isolation des erreurs, pas d'écrasement, purge) |
 | Visuel | `crates/pdf-core/tests/pdfium.rs` | rendu PDFium avant/après, comparaison au pixel près |
 | Coffre | `crates/sign-vault/tests/` | rien en clair sur le disque, illisible sans clé, fichiers échangés rejetés, verrouillage par mot de passe, export/import |
+| Organiser | `crates/pdf-core/tests/organize.rs` | fusion (ordre, rotation, signets, formulaire), tous les modes de division, élagage, organisation, numéros (texte et position), rognage, détection des marges, qpdf --check |
 | PAdES | `crates/pdf-core/tests/pades.rs` + pyHanko en CI | PKCS#12 modernes et anciens, mauvais mot de passe, signature RSA/ECDSA vérifiée, altération d'un octet détectée, ajout postérieur détecté, double signature, apparence visible, certificat de test |
 | Signature | `crates/pdf-core/tests/sign.rs` | aplatissement, pixels inchangés hors zone, rotation, incrémental, chiffrement |
 | CLI | `crates/pdf-cli/tests/cli.rs` | vrai binaire, `qpdf --check` sur les sorties, mot de passe jamais affiché |
@@ -348,5 +386,3 @@ En CI, `LABOITEPDF_REQUIRE_PDFIUM=1` et `LABOITEPDF_REQUIRE_QPDF=1` font
 - Un outil qui réécrit un PDF chiffré produit une sortie **non chiffrée**,
   signalée par l'avertissement `output_not_encrypted`. Le rechiffrement
   automatique via qpdf arrive au J4.
-- La sortie ZIP pour les résultats multiples arrive au J3, avec « Diviser »,
-  premier outil qui produit plusieurs fichiers.

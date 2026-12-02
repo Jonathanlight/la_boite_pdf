@@ -178,3 +178,35 @@ pub fn page_count(input: &InputFile) -> Result<u32> {
     let doc = load(pdfium, input)?;
     Ok(page_count_of(&doc))
 }
+
+/// Zone occupée par le contenu d'une page (pour le rognage automatique),
+/// en fractions de la page affichée : (x, y, largeur, hauteur). `None` si
+/// la page est vide.
+pub fn content_box(input: &InputFile, page_index: u32) -> Result<Option<[f64; 4]>> {
+    let (w, h, rgba) = render_rgba(input, page_index, 800)?;
+    let (mut x0, mut y0, mut x1, mut y1) = (u32::MAX, u32::MAX, 0u32, 0u32);
+    for y in 0..h {
+        for x in 0..w {
+            let i = ((y * w + x) * 4) as usize;
+            let (r, g, b) = (rgba[i], rgba[i + 1], rgba[i + 2]);
+            // Tout ce qui n'est pas (presque) blanc compte comme contenu.
+            if r < 245 || g < 245 || b < 245 {
+                x0 = x0.min(x);
+                y0 = y0.min(y);
+                x1 = x1.max(x);
+                y1 = y1.max(y);
+            }
+        }
+    }
+    if x0 > x1 || y0 > y1 {
+        return Ok(None);
+    }
+    // Petite respiration autour du contenu (1 % de chaque côté).
+    let pad = 0.01;
+    let (fw, fh) = (f64::from(w), f64::from(h));
+    let left = (f64::from(x0) / fw - pad).max(0.0);
+    let top = (f64::from(y0) / fh - pad).max(0.0);
+    let right = ((f64::from(x1) + 1.0) / fw + pad).min(1.0);
+    let bottom = ((f64::from(y1) + 1.0) / fh + pad).min(1.0);
+    Ok(Some([left, top, right - left, bottom - top]))
+}
