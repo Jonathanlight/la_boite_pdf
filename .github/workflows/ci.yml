@@ -45,6 +45,8 @@ jobs:
 
       - name: Dépendances système (Linux)
         if: runner.os == 'Linux'
+        # Un miroir apt figé a déjà bloqué un job plus de 20 minutes.
+        timeout-minutes: 10
         run: |
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev \
