@@ -39,6 +39,15 @@ pub fn run() {
                 }
             }
             let state = AppState::new(&cache, resources.as_deref())?;
+            // qpdf : composant embarqué, ou installé sur le système.
+            if let Some(q) = state
+                .sidecars
+                .iter()
+                .find(|s| s.id == "qpdf")
+                .and_then(|s| s.path.clone())
+            {
+                pdf_core::qpdf::set_path(q);
+            }
             for s in &state.sidecars {
                 tracing::info!(
                     id = s.id,

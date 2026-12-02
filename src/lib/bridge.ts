@@ -33,6 +33,7 @@ export interface OutputSettings {
   dir?: string | null;
   suffix?: string | null;
   zip?: boolean;
+  keep_protection?: boolean;
 }
 
 export interface ErrorPayload {
@@ -60,7 +61,7 @@ export interface SidecarStatus {
 export type JobEvent =
   | { type: "task_started"; job: string; task: number }
   | { type: "task_progress"; job: string; task: number; done: number; total: number }
-  | { type: "task_succeeded"; job: string; task: number; outputs: string[]; warnings: string[] }
+  | { type: "task_succeeded"; job: string; task: number; outputs: string[]; warnings: string[]; reports: Record<string, unknown>[] }
   | { type: "task_failed"; job: string; task: number; error: ErrorPayload }
   | {
       type: "job_finished";

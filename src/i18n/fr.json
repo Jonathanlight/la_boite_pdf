@@ -172,7 +172,9 @@
   "warnings": {
     "output_not_encrypted": "Le fichier d'origine était protégé ; le fichier produit ne l'est pas.",
     "digital_signature_invalidated": "La signature numérique d'origine est invalidée par cette modification.",
-    "digital_signature_appended": "Modification ajoutée après la signature numérique : les lecteurs signaleront un changement postérieur à la signature."
+    "digital_signature_appended": "Modification ajoutée après la signature numérique : les lecteurs signaleront un changement postérieur à la signature.",
+    "protection_kept": "La protection par mot de passe d'origine a été conservée.",
+    "already_optimized": "Le fichier était déjà optimisé : une copie identique a été produite."
   },
   "home": {
     "title_all": "Tous les outils",
@@ -228,7 +230,9 @@
     "unavailable": "Cet outil arrive au jalon J{{n}}.",
     "zip": "Regrouper les fichiers produits dans un ZIP",
     "min_files_one": "Ajoutez au moins {{count}} fichier.",
-    "min_files_other": "Ajoutez au moins {{count}} fichiers."
+    "min_files_other": "Ajoutez au moins {{count}} fichiers.",
+    "keep_protection": "Conserver la protection par mot de passe",
+    "keep_protection_hint": "Les fichiers produits sont rechiffrés avec le même mot de passe et les mêmes permissions."
   },
   "rotate": {
     "angle": "Angle",
@@ -547,5 +551,57 @@
     "help_select": "Clic : sélectionner. Maj : plage. ⌘ / Ctrl : ajouter à la sélection.",
     "help_drag": "Glissez les pages pour les réordonner ; la sélection se déplace d'un bloc.",
     "help_keys": "Suppr pour supprimer, ⌘Z / ⇧⌘Z pour annuler ou rétablir, ⌘A pour tout sélectionner."
+  },
+  "compress": {
+    "level": "Niveau",
+    "extreme": "Extrême",
+    "extreme_hint": "Fichier le plus léger ; images nettement réduites (1 200 px max.).",
+    "recommended": "Recommandé",
+    "recommended_hint": "Bon équilibre entre poids et qualité (2 000 px max.).",
+    "low": "Faible",
+    "low_hint": "Qualité presque intacte (3 000 px max.).",
+    "note": "Les images sont recodées en JPEG, les objets en double et inutilisés sont retirés, les flux sont recompressés. Le sous-ensemble de polices n'est pas encore fait."
+  },
+  "protect": {
+    "user_password": "Mot de passe d'ouverture",
+    "user_hint": "Demandé pour ouvrir le document. Laissez vide pour n'imposer que les permissions.",
+    "owner_password": "Mot de passe propriétaire",
+    "owner_hint": "Donne tous les droits. Vide : un mot de passe aléatoire est utilisé.",
+    "permissions": "Autoriser",
+    "perm_print": "Imprimer",
+    "perm_print_high": "Imprimer en haute qualité",
+    "perm_copy": "Copier le texte et les images",
+    "perm_modify": "Modifier le contenu",
+    "perm_annotate": "Annoter",
+    "perm_forms": "Remplir les formulaires",
+    "perm_assemble": "Assembler (insérer, supprimer, pivoter des pages)",
+    "note": "Chiffrement AES-256. Les permissions sont respectées par les lecteurs courants, mais ne sont pas une protection forte sans mot de passe d'ouverture."
+  },
+  "unlock": {
+    "info": "Retire la protection d'un PDF dont vous connaissez le mot de passe. Il vous sera demandé à l'ajout du fichier. Aucune tentative de deviner ou de contourner un mot de passe."
+  },
+  "repair": {
+    "info": "Reconstruit la structure d'un PDF endommagé (table des objets, flux) et récupère ce qui est lisible. Un rapport indique ce qui a été réparé.",
+    "was_fine": "Aucun dommage détecté",
+    "repaired": "Réparé",
+    "before_one": "{{count}} page lisible avant",
+    "before_other": "{{count}} pages lisibles avant",
+    "details_one": "{{count}} message de réparation",
+    "details_other": "{{count}} messages de réparation"
+  },
+  "watermark": {
+    "type": "Filigrane",
+    "type_text": "Texte",
+    "type_image": "Image",
+    "text": "Texte",
+    "choose_image": "Choisir une image (PNG, JPG)…",
+    "image_width": "Largeur (part de la page)",
+    "placement": "Disposition",
+    "placement_single": "Une fois",
+    "placement_mosaic": "Mosaïque",
+    "opacity": "Opacité",
+    "rotation": "Rotation",
+    "below": "Sous le contenu",
+    "below_hint": "Le filigrane passe derrière le texte ; un fond opaque peut le masquer."
   }
 }

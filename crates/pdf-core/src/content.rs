@@ -92,3 +92,20 @@ pub fn append_over(doc: &mut Document, page: ObjectId, ops: &[u8]) -> Result<()>
         .set("Contents", Object::Array(contents));
     Ok(())
 }
+
+/// Dessine `ops` sous le contenu existant de la page (filigrane en
+/// arrière-plan). Un contenu d'origine avec un fond opaque le masquera.
+pub fn prepend_under(doc: &mut Document, page: ObjectId, ops: &[u8]) -> Result<()> {
+    let mut body = b"q\n".to_vec();
+    body.extend_from_slice(ops);
+    body.extend_from_slice(b"Q\n");
+    let mut stream = Stream::new(dictionary! {}, body);
+    let _ = stream.compress();
+    let first = doc.add_object(stream);
+    let mut contents = vec![Object::Reference(first)];
+    contents.extend(content_refs(doc, page));
+    doc.get_dictionary_mut(page)
+        .map_err(|e| Error::Internal(e.to_string()))?
+        .set("Contents", Object::Array(contents));
+    Ok(())
+}

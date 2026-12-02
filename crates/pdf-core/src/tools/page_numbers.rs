@@ -149,6 +149,7 @@ impl Tool for PageNumbers {
             input_mode: InputMode::PerFile,
             accepts: &["pdf"],
             default_suffix: "_numerote",
+            path_options: &[],
         }
     }
 

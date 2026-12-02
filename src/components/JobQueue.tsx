@@ -5,6 +5,7 @@ import { baseName } from "@/stores/ui";
 import { useJobs, type Job, type TaskState } from "@/stores/jobs";
 
 import { Icon, ICONS } from "./Icon";
+import { JobReport } from "./JobReport";
 
 function TaskRow({ file, task }: { file: string; task: TaskState }) {
   const { t } = useTranslation();
@@ -36,6 +37,7 @@ function TaskRow({ file, task }: { file: string; task: TaskState }) {
       {task.status === "failed" && (
         <p className="text-xs text-danger">{t(`errors.${task.error.code}`, { defaultValue: task.error.message })}</p>
       )}
+      {task.status === "succeeded" && task.reports.map((r, i) => <JobReport key={i} report={r} />)}
       {task.status === "succeeded" &&
         task.warnings.map((w) => (
           <p key={w} className="text-xs text-warning">{t(`warnings.${w}`, { defaultValue: w })}</p>

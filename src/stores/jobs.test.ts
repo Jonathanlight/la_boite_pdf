@@ -29,6 +29,7 @@ describe("reduceJob", () => {
       task: 0,
       outputs: ["a_pivote.pdf"],
       warnings: [],
+      reports: [],
     });
     expect(job.tasks.map((t) => t.status)).toEqual(["succeeded", "failed"]);
 

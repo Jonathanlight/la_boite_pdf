@@ -314,6 +314,48 @@ Les autres outils de J3 :
 Performance mesurée en version optimisée : fusion de 100 PDF de 10 pages en
 0,22 s (objectif : moins de 5 s).
 
+## Optimiser et sécuriser (J4)
+
+- **qpdf** (`pdf_core::qpdf`) s'exécute en processus séparé. Tous les
+  arguments, mots de passe compris, passent par l'entrée standard
+  (`qpdf @-`) : rien n'apparaît dans `ps`. Le chemin vient de la détection
+  des composants au démarrage (`qpdf::set_path`).
+- **Compresser** : trois niveaux.
+  - Déduplication des flux identiques (SHA-256 du dictionnaire et du
+    contenu).
+  - Recodage JPEG des images RVB ou grises 8 bits (mozjpeg), avec réduction
+    au-delà de 1 200, 2 000 ou 3 000 px selon le niveau. Une image n'est
+    remplacée que si le gain dépasse 5 %.
+  - Retrait des miniatures et des objets inutilisés.
+  - Passe qpdf : flux d'objets et recompression Flate niveau 9.
+  - Un résultat plus gros que l'original n'est jamais rendu : on produit
+    une copie, avec l'avertissement `already_optimized`.
+  - Le rapport indique la taille avant/après et le gain.
+  - Le sous-ensemble de polices n'est pas fait (limite annoncée dans
+    l'interface).
+- **Réparer** : qpdf reconstruit la table xref. Le rapport indique si le
+  fichier s'ouvrait déjà, le nombre de pages avant (lecture stricte) et
+  après, et les messages de qpdf.
+- **Protéger** : AES-256 avec les permissions choisies. Sans mot de passe
+  propriétaire, on en tire un au hasard, pour que personne ne puisse lever
+  les restrictions. Les mots de passe ne sont jamais sérialisés
+  (`skip_serializing`).
+- **Déverrouiller** : exige le mot de passe, sans force brute ni
+  contournement. Un PDF dont le mot de passe d'ouverture est vide se
+  déverrouille sans mot de passe.
+- **Filigrane** : texte (polices standard, métriques exactes) ou image
+  (JPEG transmis tel quel, PNG avec masque alpha). Une fois ou en
+  mosaïque, avec opacité (ExtGState), rotation, plage de pages, au-dessus
+  ou au-dessous du contenu. Le chemin de l'image est une option : la
+  couche Tauri le vérifie avec la liste blanche (`ToolMeta::path_options`).
+- **Protection conservée** : quand un outil réécrit un PDF protégé, la file
+  de tâches le rechiffre avec le même mot de passe et les mêmes
+  permissions (`/P` d'origine). L'option `keep_protection` est activée par
+  défaut et désactivable dans l'interface. Cela remplace l'avertissement
+  `output_not_encrypted` des jalons précédents.
+- **Rapports** : `Produced.report` (JSON) remonte dans `TaskSucceeded` et
+  s'affiche dans le suivi des tâches.
+
 ## Composants externes
 
 Ils sont détectés au démarrage (`src-tauri/src/sidecars.rs`), d'abord dans
@@ -358,6 +400,7 @@ blanche, par blocs de 8 Mo au plus.
 | Visuel | `crates/pdf-core/tests/pdfium.rs` | rendu PDFium avant/après, comparaison au pixel près |
 | Coffre | `crates/sign-vault/tests/` | rien en clair sur le disque, illisible sans clé, fichiers échangés rejetés, verrouillage par mot de passe, export/import |
 | Organiser | `crates/pdf-core/tests/organize.rs` | fusion (ordre, rotation, signets, formulaire), tous les modes de division, élagage, organisation, numéros (texte et position), rognage, détection des marges, qpdf --check |
+| Optimiser / sécuriser | `crates/pdf-core/tests/optimize.rs` | compression (gain, déduplication, niveaux ordonnés, jamais plus gros), protection et déverrouillage, protection propriétaire seule, réparation d'un fichier sans xref, protection conservée par la file, filigrane texte translucide et image en mosaïque |
 | PAdES | `crates/pdf-core/tests/pades.rs` + pyHanko en CI | PKCS#12 modernes et anciens, mauvais mot de passe, signature RSA/ECDSA vérifiée, altération d'un octet détectée, ajout postérieur détecté, double signature, apparence visible, certificat de test |
 | Signature | `crates/pdf-core/tests/sign.rs` | aplatissement, pixels inchangés hors zone, rotation, incrémental, chiffrement |
 | CLI | `crates/pdf-cli/tests/cli.rs` | vrai binaire, `qpdf --check` sur les sorties, mot de passe jamais affiché |
@@ -383,6 +426,3 @@ En CI, `LABOITEPDF_REQUIRE_PDFIUM=1` et `LABOITEPDF_REQUIRE_QPDF=1` font
 - `lopdf` charge le document entier en mémoire. Pour des PDF de plusieurs
   Go, il faudra un traitement en flux (via qpdf ou PDFium selon l'outil),
   à évaluer au J3 avec les mesures de performance.
-- Un outil qui réécrit un PDF chiffré produit une sortie **non chiffrée**,
-  signalée par l'avertissement `output_not_encrypted`. Le rechiffrement
-  automatique via qpdf arrive au J4.

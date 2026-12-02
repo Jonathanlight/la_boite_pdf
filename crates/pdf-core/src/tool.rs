@@ -42,6 +42,8 @@ pub struct Produced {
     pub file_name: String,
     /// Codes d'avertissement non bloquants, traduits par l'interface.
     pub warnings: Vec<String>,
+    /// Rapport propre à l'outil (tailles avant/après, réparations…).
+    pub report: Option<serde_json::Value>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -78,6 +80,9 @@ pub struct ToolMeta {
     pub accepts: &'static [&'static str],
     /// Suffixe de sortie par défaut (ex. `_pivote`).
     pub default_suffix: &'static str,
+    /// Options (clés de premier niveau) qui désignent un fichier à lire :
+    /// l'app les vérifie avec sa liste blanche avant la mise en file.
+    pub path_options: &'static [&'static str],
 }
 
 /// Contexte d'exécution transmis à un outil.

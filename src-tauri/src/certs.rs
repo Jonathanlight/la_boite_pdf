@@ -155,6 +155,7 @@ pub async fn cert_sign(
                 .map(|n| n.to_string_lossy().into_owned())
                 .unwrap_or_else(|| "document.pdf".into()),
             warnings: vec![],
+            report: None,
         };
         let source_dir = path.parent().map(PathBuf::from).unwrap_or_default();
         let dest = output::finalize(&produced, &output, "_signe", &source_dir)?;

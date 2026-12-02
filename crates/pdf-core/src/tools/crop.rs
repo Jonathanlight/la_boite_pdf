@@ -81,6 +81,7 @@ impl Tool for Crop {
             input_mode: InputMode::PerFile,
             accepts: &["pdf"],
             default_suffix: "_rogne",
+            path_options: &[],
         }
     }
 

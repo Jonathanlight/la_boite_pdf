@@ -426,6 +426,7 @@ impl Tool for Sign {
             input_mode: InputMode::PerFile,
             accepts: &["pdf"],
             default_suffix: "_signe",
+            path_options: &[],
         }
     }
 
@@ -481,6 +482,7 @@ impl Tool for Sign {
                     .map(|n| n.to_string_lossy().into_owned())
                     .unwrap_or_else(|| "document.pdf".into()),
                 warnings,
+                report: None,
             });
         }
         Ok(out)

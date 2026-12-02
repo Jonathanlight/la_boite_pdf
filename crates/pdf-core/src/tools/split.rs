@@ -177,6 +177,7 @@ impl Tool for Split {
             input_mode: InputMode::PerFile,
             accepts: &["pdf"],
             default_suffix: "",
+            path_options: &[],
         }
     }
 

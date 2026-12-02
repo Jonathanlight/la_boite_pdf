@@ -10,7 +10,7 @@ repository.workspace = true
 [dependencies]
 lopdf.workspace = true
 pdfium-render = { workspace = true, optional = true }
-image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "tiff"], optional = true }
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "tiff"] }
 visioncortex = { version = "0.9", optional = true }
 base64 = { version = "0.22", optional = true }
 serde.workspace = true
@@ -23,6 +23,7 @@ tempfile.workspace = true
 zeroize.workspace = true
 tracing.workspace = true
 svgtypes = "0.16"
+mozjpeg = { version = "0.10.13", default-features = false, features = ["parallel"] }
 zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 roxmltree = "0.21"
 
@@ -41,7 +42,7 @@ p384 = { version = "0.13.1", features = ["ecdsa", "pkcs8"], optional = true }
 ecdsa = { version = "0.16.9", features = ["der", "signing", "verifying"], optional = true }
 signature = { version = "2.2", optional = true }
 sha1 = { version = "0.10.6", optional = true }
-sha2 = { version = "0.10.9", features = ["oid"], optional = true }
+sha2 = { version = "0.10.9", features = ["oid"] }
 rc2 = { version = "0.8.1", optional = true }
 des = { version = "0.8.1", optional = true }
 cbc = { version = "0.1.2", features = ["alloc"], optional = true }
@@ -52,12 +53,13 @@ rand_core = { version = "0.6", features = ["getrandom"], optional = true }
 [features]
 default = []
 # Rastérisation et extraction de texte via PDFium (bibliothèque dynamique).
-pdfium = ["dep:pdfium-render", "dep:image"]
-pades = ["dep:cms", "dep:x509-cert", "dep:der", "dep:spki", "dep:pkcs8", "dep:pkcs5", "dep:pkcs12", "dep:rsa", "dep:p256", "dep:p384", "dep:ecdsa", "dep:signature", "dep:sha1", "dep:sha2", "dep:rc2", "dep:des", "dep:cbc", "dep:hmac", "dep:rand_core"]
+pdfium = ["dep:pdfium-render"]
+pades = ["dep:cms", "dep:x509-cert", "dep:der", "dep:spki", "dep:pkcs8", "dep:pkcs5", "dep:pkcs12", "dep:rsa", "dep:p256", "dep:p384", "dep:ecdsa", "dep:signature", "dep:sha1", "dep:rc2", "dep:des", "dep:cbc", "dep:hmac", "dep:rand_core"]
 # Import d'une signature depuis une photo : détourage puis vectorisation.
-vectorize = ["dep:visioncortex", "dep:image", "dep:base64"]
+vectorize = ["dep:visioncortex", "dep:base64"]
 
 [dev-dependencies]
+image = { version = "0.25", default-features = false, features = ["png"] }
 serde_json.workspace = true
 parking_lot.workspace = true
 tempfile.workspace = true

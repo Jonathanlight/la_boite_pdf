@@ -230,6 +230,7 @@ fn run_tool(args: Vec<String>, json: bool) -> Result<ExitCode, Error> {
                 dir: parsed.output,
                 suffix: parsed.suffix,
                 zip: parsed.zip,
+                keep_protection: true,
             },
         },
         sink,
