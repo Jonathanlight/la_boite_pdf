@@ -121,3 +121,44 @@ fn unknown_tool_is_reported() {
     let out = bin().args(["nope", "a.pdf"]).output().unwrap();
     assert_eq!(out.status.code(), Some(2));
 }
+
+#[test]
+fn run_executes_an_exported_workflow() {
+    let dir = tempfile::tempdir().unwrap();
+    let flow = dir.path().join("flux.json");
+    std::fs::write(&flow, r#"{ "version": 1, "name": "Fusionner puis pivoter", "steps": [ { "tool": "merge" }, { "tool": "rotate", "options": { "angle": "180" } } ] }"#).unwrap();
+    let out = bin()
+        .arg("run")
+        .arg(&flow)
+        .arg("-o")
+        .arg(dir.path())
+        .arg(fixture("simple.pdf"))
+        .arg(fixture("pages-10.pdf"))
+        .output()
+        .unwrap();
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let produced: Vec<PathBuf> = std::fs::read_dir(dir.path())
+        .unwrap()
+        .map(|e| e.unwrap().path())
+        .filter(|p| p.extension().is_some_and(|e| e == "pdf"))
+        .collect();
+    assert_eq!(produced.len(), 1, "{produced:?}");
+    let doc = lopdf::Document::load(&produced[0]).unwrap();
+    assert_eq!(doc.get_pages().len(), 13);
+    qpdf_check(&produced[0]);
+
+    // Flux invalide : erreur lisible, code 2.
+    std::fs::write(&flow, r#"{ "steps": [ { "tool": "inexistant" } ] }"#).unwrap();
+    let out = bin()
+        .arg("run")
+        .arg(&flow)
+        .arg(fixture("simple.pdf"))
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&out.stderr).contains("inexistant"));
+}

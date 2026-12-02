@@ -186,12 +186,13 @@ pub fn sign_pdf(
     // la signature ; le widget en délimite la zone.
     let page_no = match opts.appearance.first().map(|p| &p.pages) {
         Some(PageTarget::Page { page }) => *page,
+        Some(PageTarget::First) | None => 1,
+        Some(PageTarget::Last) => count,
         Some(PageTarget::All { .. }) => {
             return Err(Error::InvalidOptions(
                 "l'apparence se pose sur une seule page".into(),
             ))
         }
-        None => 1,
     };
     let page_id = *pages.get(&page_no).ok_or(Error::PageOutOfRange {
         page: page_no,

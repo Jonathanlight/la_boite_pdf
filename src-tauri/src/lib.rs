@@ -8,6 +8,7 @@ mod html;
 mod sidecars;
 mod state;
 mod vault;
+mod workflows;
 
 use std::sync::Arc;
 
@@ -62,6 +63,7 @@ pub fn run() {
             let vault = VaultState::new(&data);
             VaultState::spawn_auto_lock(Arc::clone(&vault), app.handle().clone());
             app.manage(vault);
+            app.manage(workflows::WorkflowStore::new(&data));
             #[cfg(debug_assertions)]
             html::selftest(app.handle());
             Ok(())
@@ -118,6 +120,14 @@ pub fn run() {
             certs::verify_signatures,
             html::html_to_pdf,
             commands::ocr_languages,
+            workflows::workflow_list,
+            workflows::workflow_save,
+            workflows::workflow_delete,
+            workflows::workflow_export,
+            workflows::workflow_import,
+            workflows::workflow_watch_start,
+            workflows::workflow_watch_stop,
+            workflows::workflow_watching,
         ])
         .build(tauri::generate_context!());
 

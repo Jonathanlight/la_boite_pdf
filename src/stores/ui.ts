@@ -19,7 +19,8 @@ export type Screen =
   | { name: "redact"; path: string }
   | { name: "compare"; oldPath: string; newPath: string }
   | { name: "library" }
-  | { name: "html" };
+  | { name: "html" }
+  | { name: "workflows" };
 
 export type ThemePref = "system" | "light" | "dark";
 

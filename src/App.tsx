@@ -13,6 +13,7 @@ import { Library } from "@/screens/Library";
 import { OrganizeScreen } from "@/screens/OrganizeScreen";
 import { RedactScreen } from "@/screens/RedactScreen";
 import { SignScreen } from "@/screens/SignScreen";
+import { WorkflowScreen } from "@/screens/WorkflowScreen";
 import { useJobs } from "@/stores/jobs";
 import { applyTheme, useUi } from "@/stores/ui";
 import { useVault } from "@/stores/vault";
@@ -70,6 +71,7 @@ export function App() {
       {screen.name === "sign" && <SignScreen key={screen.path} path={screen.path} />}
       {screen.name === "library" && <Library />}
       {screen.name === "html" && <HtmlScreen />}
+      {screen.name === "workflows" && <WorkflowScreen />}
       {screen.name === "organize" && <OrganizeScreen key={screen.path} path={screen.path} />}
       {screen.name === "edit" && <EditScreen key={screen.path} path={screen.path} />}
       {screen.name === "forms" && <FormsScreen key={screen.path} path={screen.path} />}

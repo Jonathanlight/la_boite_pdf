@@ -5,6 +5,7 @@
 //! laboitepdf tools
 //! laboitepdf info document.pdf
 //! laboitepdf rotate --options '{"angle":"90"}' -o sortie/ a.pdf b.pdf
+//! laboitepdf run flux.json -o sortie/ *.pdf
 //! ```
 
 use std::io::{BufRead, IsTerminal};
@@ -45,6 +46,12 @@ enum Command {
         /// Lit le mot de passe sur l'entrée standard (jamais en argument).
         #[arg(long)]
         password_stdin: bool,
+    },
+    /// Exécute un flux de travail exporté : `laboitepdf run flux.json [options] fichiers…`
+    Run {
+        flow: PathBuf,
+        #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
+        rest: Vec<String>,
     },
     /// Exécute un outil : `laboitepdf <outil> [options] fichiers…`
     #[command(external_subcommand)]
@@ -93,6 +100,7 @@ fn main() -> ExitCode {
             password_stdin,
         } => info(file, password_stdin, cli.json),
         Command::Tool(args) => run_tool(args, cli.json),
+        Command::Run { flow, rest } => run_flow(&flow, &rest, cli.json),
     };
     match result {
         Ok(code) => code,
@@ -176,6 +184,27 @@ fn info(file: PathBuf, password_stdin: bool, json: bool) -> Result<ExitCode, Err
     Ok(ExitCode::SUCCESS)
 }
 
+/// `laboitepdf run flux.json fichiers…` : le flux est l'outil `workflow`.
+fn run_flow(flow: &std::path::Path, rest: &[String], json: bool) -> Result<ExitCode, Error> {
+    let text = std::fs::read_to_string(flow).map_err(|e| Error::io(flow, e))?;
+    let workflow = pdf_core::workflow::WorkflowFile::parse(&text)?;
+    let options = serde_json::to_value(&workflow).map_err(|e| Error::Internal(e.to_string()))?;
+    let parsed = match ToolArgs::try_parse_from(rest) {
+        Ok(p) => p,
+        Err(e) => {
+            let _ = e.print();
+            return Ok(ExitCode::from(2));
+        }
+    };
+    if parsed.options.is_some() || parsed.options_file.is_some() {
+        return Err(Error::InvalidOptions(
+            "les options viennent du fichier de flux".into(),
+        ));
+    }
+    let tool = tools::find("workflow").ok_or_else(|| Error::UnknownTool("workflow".into()))?;
+    execute(tool, options, &parsed, json)
+}
+
 fn run_tool(args: Vec<String>, json: bool) -> Result<ExitCode, Error> {
     let Some((id, rest)) = args.split_first() else {
         return Err(Error::UnknownTool(String::new()));
@@ -199,6 +228,15 @@ fn run_tool(args: Vec<String>, json: bool) -> Result<ExitCode, Error> {
         }
         (None, None) => serde_json::Value::Null,
     };
+    execute(tool, options, &parsed, json)
+}
+
+fn execute(
+    tool: Arc<dyn pdf_core::tool::DynTool>,
+    options: serde_json::Value,
+    parsed: &ToolArgs,
+    json: bool,
+) -> Result<ExitCode, Error> {
     let password = if parsed.password_stdin {
         Some(read_password()?)
     } else {
@@ -227,8 +265,8 @@ fn run_tool(args: Vec<String>, json: bool) -> Result<ExitCode, Error> {
             inputs,
             options,
             output: OutputSettings {
-                dir: parsed.output,
-                suffix: parsed.suffix,
+                dir: parsed.output.clone(),
+                suffix: parsed.suffix.clone(),
                 zip: parsed.zip,
                 keep_protection: true,
             },
@@ -248,8 +286,12 @@ fn run_tool(args: Vec<String>, json: bool) -> Result<ExitCode, Error> {
                 warnings,
                 ..
             } if !json => {
+                let source = parsed
+                    .files
+                    .get(task)
+                    .map_or_else(String::new, |f| f.display().to_string());
                 for out in outputs {
-                    println!("✓ {} → {}", parsed.files[task].display(), out.display());
+                    println!("✓ {source} → {}", out.display());
                 }
                 for w in warnings {
                     eprintln!("  avertissement : {w}");
@@ -258,7 +300,11 @@ fn run_tool(args: Vec<String>, json: bool) -> Result<ExitCode, Error> {
             JobEvent::TaskFailed { task, error, .. } => {
                 failed += 1;
                 if !json {
-                    eprintln!("✗ {} : {}", parsed.files[task].display(), error.message);
+                    let source = parsed
+                        .files
+                        .get(task)
+                        .map_or_else(String::new, |f| f.display().to_string());
+                    eprintln!("✗ {source} : {}", error.message);
                 }
             }
             JobEvent::JobFinished { .. } => break,

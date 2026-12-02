@@ -30,6 +30,10 @@ pub enum PageTarget {
         #[serde(default)]
         exclude: Vec<u32>,
     },
+    /// Première page (flux de travail sur des documents variés).
+    First,
+    /// Dernière page, quel que soit le nombre de pages.
+    Last,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -62,6 +66,10 @@ pub enum Content {
     },
     /// Image (PNG, JPEG) ; le chemin est vérifié par l'app.
     Image { path: std::path::PathBuf },
+    /// Signature de la bibliothèque, par identifiant (flux de travail
+    /// enregistrés : aucun SVG en clair sur le disque). L'app la remplace
+    /// par son SVG au lancement, bibliothèque déverrouillée.
+    Vault { item: String, color: String },
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -223,6 +231,9 @@ pub fn validate_placement(p: &Placement) -> Result<()> {
                 ));
             }
         }
+        Content::Vault { color, .. } => {
+            parse_color(color)?;
+        }
         Content::Image { path } => {
             if !path.is_file() {
                 return Err(Error::InvalidOptions("image introuvable".into()));
@@ -280,6 +291,11 @@ fn build_xobject(doc: &mut Document, p: &Placement) -> Result<(ObjectId, [f64; 4
     let mut content: Vec<u8> = Vec::new();
     let mut resources = Dictionary::new();
     let (view_box, color) = match &p.content {
+        Content::Vault { .. } => {
+            return Err(Error::InvalidOptions(
+                "signature de la bibliothèque non résolue : déverrouillez la bibliothèque".into(),
+            ));
+        }
         Content::Svg {
             svg,
             color,
@@ -533,6 +549,8 @@ pub fn stamp(doc: &mut Document, placements: &[Placement]) -> Result<()> {
                 vec![*page]
             }
             PageTarget::All { exclude } => (1..=count).filter(|n| !exclude.contains(n)).collect(),
+            PageTarget::First => vec![1],
+            PageTarget::Last => vec![count],
         };
         if targets.is_empty() {
             continue;

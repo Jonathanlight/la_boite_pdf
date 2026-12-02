@@ -38,7 +38,7 @@ impl From<Error> for CmdError {
     }
 }
 
-type CmdResult<T> = Result<T, CmdError>;
+pub type CmdResult<T> = Result<T, CmdError>;
 
 pub const JOB_EVENT: &str = "job-event";
 
@@ -257,6 +257,51 @@ fn check_option_paths(
     Ok(())
 }
 
+/// Remplace chaque référence `{"type":"vault","item":…,"color":…}` par le
+/// SVG de la signature (bibliothèque déverrouillée exigée). Le SVG ne
+/// transite qu'en mémoire, vers la file de tâches.
+fn resolve_vault_refs(
+    vault: &crate::vault::VaultState,
+    value: &mut serde_json::Value,
+) -> CmdResult<()> {
+    match value {
+        serde_json::Value::Object(map) => {
+            if map.get("type").and_then(|t| t.as_str()) == Some("vault") {
+                let id = map
+                    .get("item")
+                    .and_then(|i| i.as_str())
+                    .and_then(|i| uuid::Uuid::parse_str(i).ok())
+                    .ok_or_else(|| {
+                        CmdError::from(Error::InvalidOptions(
+                            "signature de la bibliothèque inconnue".into(),
+                        ))
+                    })?;
+                let svg = vault.with(|v| {
+                    if v.meta(id).map(|m| m.kind) == Some(sign_vault::ItemKind::Certificate) {
+                        return Err(sign_vault::VaultError::NotFound);
+                    }
+                    let bytes = v.read(id)?;
+                    String::from_utf8(bytes.to_vec()).map_err(|_| sign_vault::VaultError::Corrupted)
+                })?;
+                map.insert("type".into(), "svg".into());
+                map.insert("svg".into(), svg.into());
+                map.remove("item");
+                return Ok(());
+            }
+            for v in map.values_mut() {
+                resolve_vault_refs(vault, v)?;
+            }
+        }
+        serde_json::Value::Array(items) => {
+            for v in items {
+                resolve_vault_refs(vault, v)?;
+            }
+        }
+        _ => {}
+    }
+    Ok(())
+}
+
 /// Même règle pour les calques d'une signature PAdES.
 pub(crate) fn check_placement_paths(
     grants: &Grants,
@@ -270,11 +315,14 @@ pub(crate) fn check_placement_paths(
     Ok(())
 }
 
+// Commande Tauri : l'état (file, liste blanche, coffre) est injecté.
+#[allow(clippy::too_many_arguments)]
 #[tauri::command]
 pub fn submit_job(
     app: AppHandle,
     state: State<'_, AppState>,
     grants: State<'_, Arc<Grants>>,
+    vault: State<'_, Arc<crate::vault::VaultState>>,
     tool_id: String,
     inputs: Vec<InputFile>,
     options: serde_json::Value,
@@ -288,6 +336,27 @@ pub fn submit_job(
         let parts: Vec<&str> = key.split('.').collect();
         check_option_paths(&grants, &mut options, &parts)?;
     }
+    // Flux : chaque étape suit la règle de son outil.
+    if tool.meta().id == "workflow" {
+        if let Some(steps) = options.get_mut("steps").and_then(|s| s.as_array_mut()) {
+            for step in steps {
+                let Some(step_tool) = step
+                    .get("tool")
+                    .and_then(|t| t.as_str())
+                    .and_then(tools::find)
+                else {
+                    continue;
+                };
+                if let Some(step_options) = step.get_mut("options") {
+                    for key in step_tool.meta().path_options {
+                        let parts: Vec<&str> = key.split('.').collect();
+                        check_option_paths(&grants, step_options, &parts)?;
+                    }
+                }
+            }
+        }
+    }
+    resolve_vault_refs(&vault, &mut options)?;
     let inputs = inputs
         .into_iter()
         .map(|i| checked_input(&grants, i))

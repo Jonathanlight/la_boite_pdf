@@ -24,6 +24,7 @@ pub mod tool;
 pub mod tools;
 #[cfg(feature = "vectorize")]
 pub mod vectorize;
+pub mod workflow;
 pub mod workspace;
 
 #[cfg(feature = "pdfium")]

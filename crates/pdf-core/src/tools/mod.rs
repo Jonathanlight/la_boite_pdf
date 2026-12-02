@@ -54,6 +54,7 @@ pub fn registry() -> Vec<Arc<dyn DynTool>> {
         Arc::new(office::POWERPOINT),
         Arc::new(office::EXCEL),
         Arc::new(pdfa::Pdfa),
+        Arc::new(crate::workflow::Workflow),
         #[cfg(feature = "pdfium")]
         Arc::new(ocr::Ocr),
         #[cfg(feature = "pdfium")]
