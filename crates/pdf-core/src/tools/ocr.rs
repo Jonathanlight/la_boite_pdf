@@ -200,9 +200,10 @@ impl Tool for Ocr {
             for (n, page) in pages {
                 ctx.cancel.check()?;
                 let idx = (n - 1) as usize;
+                // Quelques caractères suffisent : un scan n'en a aucun.
                 let has_text = existing
                     .get(idx)
-                    .is_some_and(|t| t.trim().chars().count() > 20);
+                    .is_some_and(|t| t.chars().filter(|c| !c.is_whitespace()).count() >= 3);
                 if o.skip_text_pages && has_text {
                     texts.push(existing.get(idx).cloned().unwrap_or_default());
                     ctx.progress.report(u64::from(n), total);
