@@ -236,6 +236,47 @@ une tâche ou présents dans les fichiers récents. Les chemins sont
 canonicalisés, ce qui empêche de contourner la liste par `..` ou par un
 lien symbolique.
 
+## Signature par certificat (J2)
+
+Le module `pdf_core::pades` (fonctionnalité `pades`) s'appuie sur la pile
+RustCrypto stable (der 0.7). Les raisons de ce choix sont dans
+`docs/pades-evaluation.md`.
+
+- **Identité** (`identity.rs`) : lecture des `.p12`/`.pfx`, avec
+  vérification du MAC (c'est elle qui détecte un mauvais mot de passe).
+  Chiffrements pris en charge : PBES2/AES, PBE PKCS#12 3DES et RC2. Clés
+  RSA, ECDSA P-256 et P-384.
+- **CMS** (`cms_sig.rs`) : SignedData détaché construit avec `cms`, plus
+  l'attribut ESS `signing-certificate-v2`, écrit à la main. Aucun
+  `signing-time` dans les attributs signés : PAdES place la date dans `/M`.
+- **PDF** (`pdf.rs`) : champ de signature et dictionnaire `/Sig`
+  (`ETSI.CAdES.detached`), en mise à jour incrémentale. On réserve 24 Ko
+  pour `/Contents`, on calcule l'empreinte des deux plages de `/ByteRange`,
+  puis on insère le CMS sans changer la longueur du fichier. L'apparence
+  visible est dessinée dans le contenu de la page, comme une signature
+  visuelle, et couverte par la signature ; le widget en délimite la zone.
+- **Vérification** : retrouve chaque champ signé, vérifie l'empreinte et la
+  signature cryptographique, indique si la signature couvre tout le
+  fichier et si le certificat était valide à la date déclarée. Elle est
+  faite **hors ligne** : ni chaîne de confiance, ni horodatage, ni
+  révocation.
+- **Certificat de test** (`selfsigned.rs`) : ECDSA P-256 auto-signé, avec la
+  mention « certificat de TEST sans valeur de confiance » dans le sujet. La
+  clé est chiffrée en PBES2 (PBKDF2-SHA256, 600 000 itérations, AES-256).
+- **Stockage** : un certificat est un élément `certificate` du coffre. Il
+  est conservé tel qu'il a été importé (`.p12` toujours protégé par son
+  mot de passe) ou en PKCS#8 chiffré, dans le coffre lui-même chiffré. Le
+  mot de passe du certificat est demandé à chaque signature et n'est
+  jamais conservé. `vault_get` refuse de renvoyer un certificat à
+  l'interface.
+- **Validation tierce** : en CI (Linux), pyHanko valide les PDF produits à
+  partir des trois `.p12` de test, et doit conclure « VALID » et
+  « covers the entire file ».
+
+Limites : un PDF chiffré doit être déverrouillé avant une signature par
+certificat (lopdf chiffrerait aussi `/Contents`). PAdES B-T et la
+révocation ne sont pas faits (réseau).
+
 ## Composants externes
 
 Ils sont détectés au démarrage (`src-tauri/src/sidecars.rs`), d'abord dans
@@ -279,6 +320,7 @@ blanche, par blocs de 8 Mo au plus.
 | Intégration cœur | `crates/pdf-core/tests/core.rs` | chiffré, corrompu, rotation héritée, file de tâches (isolation des erreurs, pas d'écrasement, purge) |
 | Visuel | `crates/pdf-core/tests/pdfium.rs` | rendu PDFium avant/après, comparaison au pixel près |
 | Coffre | `crates/sign-vault/tests/` | rien en clair sur le disque, illisible sans clé, fichiers échangés rejetés, verrouillage par mot de passe, export/import |
+| PAdES | `crates/pdf-core/tests/pades.rs` + pyHanko en CI | PKCS#12 modernes et anciens, mauvais mot de passe, signature RSA/ECDSA vérifiée, altération d'un octet détectée, ajout postérieur détecté, double signature, apparence visible, certificat de test |
 | Signature | `crates/pdf-core/tests/sign.rs` | aplatissement, pixels inchangés hors zone, rotation, incrémental, chiffrement |
 | CLI | `crates/pdf-cli/tests/cli.rs` | vrai binaire, `qpdf --check` sur les sorties, mot de passe jamais affiché |
 | Front | `src/**/*.test.ts` | réducteur de la file de tâches |

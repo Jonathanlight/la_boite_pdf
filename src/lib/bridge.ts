@@ -113,6 +113,38 @@ export interface VectorizeOptions {
   preview?: boolean;
 }
 
+export interface CertificateInfo {
+  subject: string;
+  common_name: string;
+  issuer: string;
+  serial: string;
+  not_before: string;
+  not_after: string;
+  self_signed: boolean;
+  test_certificate: boolean;
+}
+
+export interface SignatureReport {
+  field: string;
+  signer: CertificateInfo | null;
+  signing_time: string | null;
+  reason: string | null;
+  location: string | null;
+  sub_filter: string | null;
+  intact: boolean;
+  covers_whole_file: boolean;
+  certificate_in_validity: boolean | null;
+  algorithm: string | null;
+  error: string | null;
+}
+
+export interface CertSignOptions {
+  reason?: string | null;
+  location?: string | null;
+  contact?: string | null;
+  appearance: unknown[];
+}
+
 export function isErrorPayload(e: unknown): e is ErrorPayload {
   return typeof e === "object" && e !== null && "code" in e && "message" in e;
 }
@@ -159,6 +191,11 @@ export const bridge = {
     invoke<null>("vault_set_lock", { mode, password, autoLockMinutes }),
   vaultExport: (path: string, password: string) => invoke<null>("vault_export", { path, password }),
   vaultImport: (path: string, password: string) => invoke<number>("vault_import", { path, password }),
+  certImport: (path: string, password: string) => invoke<ItemMeta>("cert_import", { path, password }),
+  certCreateTest: (name: string, password: string) => invoke<ItemMeta>("cert_create_test", { name, password }),
+  certSign: (input: InputFile, item: string, certPassword: string, options: CertSignOptions, output: OutputSettings) =>
+    invoke<{ path: string }>("cert_sign", { request: { input, item, certPassword, options, output } }),
+  verifySignatures: (input: InputFile) => invoke<SignatureReport[]>("verify_signatures", { input }),
   onVaultLocked: (cb: () => void): Promise<UnlistenFn> =>
     listen("vault-locked", () => {
       cb();

@@ -16,6 +16,11 @@ cargo run -p pdf-core --example gen_fixtures
 | `corrupted.pdf` | `simple.pdf` tronqué, avec des octets parasites | robustesse |
 | `not-a-pdf.pdf` | fichier texte portant l'extension `.pdf` | robustesse |
 
+Certificats de test (`certs/`, régénérables avec `certs/gen.sh` et OpenSSL
+3) : `rsa-aes.p12` et `ec-aes.p12` (PBES2/AES), `rsa-legacy.p12`
+(3DES + RC2-40). Mot de passe : `test-p12`. Les clés sont publiques et
+n'ont aucune valeur.
+
 Fixtures à ajouter au jalon qui en a besoin. Ce sont de vrais fichiers, pas
 des imitations synthétiques :
 
@@ -23,6 +28,6 @@ des imitations synthétiques :
 |---|---|---|
 | `scanned.pdf` | J5 (OCR) | vraie numérisation, avec un léger angle |
 | `form.pdf` | J6 | AcroForm : texte, cases, radio, liste, champ de signature vide |
-| `signed.pdf` | J1/J2 | signature PAdES valide (produite par un outil tiers) |
+| `signed.pdf` | J7 | signature PAdES produite par un autre logiciel (Acrobat), pour la vérification croisée |
 | `rtl.pdf` | J7 | arabe ou hébreu, polices incorporées |
 | `cjk.pdf` | J7 | chinois ou japonais, police CID |

@@ -77,3 +77,18 @@ jobs:
       - run: cargo fmt --all --check
       - run: cargo clippy --workspace --all-targets --all-features -- -D warnings
       - run: cargo test --workspace --all-features
+
+      # Validation des signatures PAdES par un outil tiers (pyHanko).
+      - name: Validation PAdES (pyHanko)
+        if: runner.os == 'Linux'
+        run: |
+          python3 -m venv /tmp/hanko
+          /tmp/hanko/bin/pip install --quiet pyhanko pyhanko-cli
+          cargo run -q -p pdf-core --features pades --example pades_sample -- /tmp/pades
+          for pair in rsa-aes:rsa ec-aes:ec rsa-legacy:rsa; do
+            f=${pair%%:*}; c=${pair##*:}
+            /tmp/hanko/bin/pyhanko sign validate --pretty-print --trust-replace \
+              --trust tests/fixtures/certs/$c.crt /tmp/pades/$f.pdf | tee /tmp/pades/$f.txt
+            grep -q "The signature is judged VALID" /tmp/pades/$f.txt
+            grep -q "The signature covers the entire file" /tmp/pades/$f.txt
+          done

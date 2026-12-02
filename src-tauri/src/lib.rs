@@ -1,6 +1,7 @@
 //! Application La Boîte PDF : relie l'interface aux crates `pdf-core` et
 //! `sign-vault`. Aucune logique PDF ici.
 
+mod certs;
 mod commands;
 mod grants;
 mod sidecars;
@@ -94,6 +95,10 @@ pub fn run() {
             vault::vault_set_lock,
             vault::vault_export,
             vault::vault_import,
+            certs::cert_import,
+            certs::cert_create_test,
+            certs::cert_sign,
+            certs::verify_signatures,
         ])
         .build(tauri::generate_context!());
 
