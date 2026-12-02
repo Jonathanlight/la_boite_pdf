@@ -317,3 +317,9 @@ pub fn reveal_in_folder(
         .reveal_item_in_dir(&path)
         .map_err(|e| Error::Internal(e.to_string()).into())
 }
+
+/// Langues OCR installées (vide si Tesseract est absent).
+#[tauri::command]
+pub async fn ocr_languages() -> CmdResult<Vec<String>> {
+    blocking(|| Ok(pdf_core::tools::ocr::available_languages().unwrap_or_default())).await
+}

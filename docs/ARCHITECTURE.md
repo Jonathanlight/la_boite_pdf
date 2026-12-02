@@ -356,6 +356,47 @@ Performance mesurée en version optimisée : fusion de 100 PDF de 10 pages en
 - **Rapports** : `Produced.report` (JSON) remonte dans `TaskSucceeded` et
   s'affiche dans le suivi des tâches.
 
+## Convertir vers PDF et OCR (J5)
+
+- **Images → PDF** (`tools/images_to_pdf.rs`) : JPG, PNG, WebP, TIFF ;
+  HEIC via `sips` sous macOS seulement. Les JPEG RVB ou gris sont intégrés
+  sans recodage (DCTDecode), sauf rotation EXIF : l'image est alors
+  redressée. Transparence conservée (SMask). Formats A4, Letter ou
+  ajusté à l'image (96 ppp), orientation automatique, marges, un PDF par
+  image ou un seul.
+- **Office → PDF** (`tools/office.rs`) : `soffice --headless --convert-to
+  pdf`, avec un profil LibreOffice jetable dans le dossier de travail
+  (aucune interférence avec l'installation de l'utilisateur). Délai
+  maximal de 240 s et annulation possible (`sidecar::wait`).
+- **OCR** (`tools/ocr.rs`, fonctionnalité `pdfium`) : chaque page est
+  rendue à 300 ppp (PDFium), Tesseract produit un PDF « texte seul »
+  (`textonly_pdf=1`), et ce calque est importé comme Form XObject, aligné
+  sur la page d'origine (rotation comprise). Le contenu d'origine n'est
+  pas rastérisé. Les pages qui ont déjà du texte sont ignorées (option).
+  Export texte brut en option. Les données `tessdata` embarquées sont
+  prises en compte via `TESSDATA_PREFIX`.
+- **HTML → PDF** (`src-tauri/src/html.rs`) : fenêtre cachée, sans aucune
+  permission Tauri, qui charge un fichier local ou une URL (réseau
+  seulement au clic sur Convertir). On attend le chargement, on injecte
+  une règle `@page` et, en option, le masquage des bandeaux, puis :
+  - macOS : `WKWebView.createPDF` produit une longue page, découpée par
+    `pdf_core::paginate` (contenu vectoriel, découpage par tranches) ;
+    **testé** par l'auto-test `LABOITEPDF_SELFTEST_HTML` (versions de
+    développement) ;
+  - Windows : `ICoreWebView2_7::PrintToPdf` (format via `@page`) ;
+  - Linux : `webkit2gtk::PrintOperation` vers un fichier.
+  Les variantes Windows et Linux sont **compilées en CI mais pas encore
+  testées à l'exécution**. Le code `unsafe` (appels natifs) est confiné à
+  ce module : le lint du workspace est passé de `forbid` à `deny` pour le
+  permettre là seulement.
+- **Composants externes** : `pdf_core::sidecar` localise LibreOffice et
+  Tesseract (chemin de l'app, variable d'environnement, PATH, emplacements
+  usuels). L'interface désactive un outil dont le composant manque, avec
+  une explication.
+- **CI** : LibreOffice et Tesseract (fra, eng) sont installés sous Linux,
+  et les tests correspondants y sont obligatoires (`LABOITEPDF_REQUIRE_*`).
+  Ils sont ignorés sur les postes qui n'ont pas ces composants.
+
 ## Composants externes
 
 Ils sont détectés au démarrage (`src-tauri/src/sidecars.rs`), d'abord dans
@@ -401,6 +442,7 @@ blanche, par blocs de 8 Mo au plus.
 | Coffre | `crates/sign-vault/tests/` | rien en clair sur le disque, illisible sans clé, fichiers échangés rejetés, verrouillage par mot de passe, export/import |
 | Organiser | `crates/pdf-core/tests/organize.rs` | fusion (ordre, rotation, signets, formulaire), tous les modes de division, élagage, organisation, numéros (texte et position), rognage, détection des marges, qpdf --check |
 | Optimiser / sécuriser | `crates/pdf-core/tests/optimize.rs` | compression (gain, déduplication, niveaux ordonnés, jamais plus gros), protection et déverrouillage, protection propriétaire seule, réparation d'un fichier sans xref, protection conservée par la file, filigrane texte translucide et image en mosaïque |
+| Conversion | `crates/pdf-core/tests/convert.rs` + `paginate` | images (mise en page, JPEG sans recodage, alpha), Word/Excel/PowerPoint via LibreOffice (CI Linux), OCR d'un scan avec texte retrouvé (CI Linux), découpage d'une page web |
 | PAdES | `crates/pdf-core/tests/pades.rs` + pyHanko en CI | PKCS#12 modernes et anciens, mauvais mot de passe, signature RSA/ECDSA vérifiée, altération d'un octet détectée, ajout postérieur détecté, double signature, apparence visible, certificat de test |
 | Signature | `crates/pdf-core/tests/sign.rs` | aplatissement, pixels inchangés hors zone, rotation, incrémental, chiffrement |
 | CLI | `crates/pdf-cli/tests/cli.rs` | vrai binaire, `qpdf --check` sur les sorties, mot de passe jamais affiché |

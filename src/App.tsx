@@ -4,6 +4,7 @@ import { PasswordDialog } from "@/components/PasswordDialog";
 import { Sidebar } from "@/components/Sidebar";
 import { bridge } from "@/lib/bridge";
 import { Home } from "@/screens/Home";
+import { HtmlScreen } from "@/screens/HtmlScreen";
 import { ToolScreen } from "@/screens/ToolScreen";
 import { Library } from "@/screens/Library";
 import { OrganizeScreen } from "@/screens/OrganizeScreen";
@@ -64,6 +65,7 @@ export function App() {
       {screen.name === "tool" && <ToolScreen key={screen.toolId} toolId={screen.toolId} />}
       {screen.name === "sign" && <SignScreen key={screen.path} path={screen.path} />}
       {screen.name === "library" && <Library />}
+      {screen.name === "html" && <HtmlScreen />}
       {screen.name === "organize" && <OrganizeScreen key={screen.path} path={screen.path} />}
       <PasswordDialog />
     </div>

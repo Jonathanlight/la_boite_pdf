@@ -6,6 +6,9 @@ import type { ComponentType } from "react";
 
 import { COMPRESS_DEFAULTS, CompressOptions } from "./compress/CompressOptions";
 import { CROP_DEFAULTS, CropOptions } from "./crop/CropOptions";
+import { IMAGES_DEFAULTS, ImagesOptions } from "./images/ImagesOptions";
+import { OCR_DEFAULTS, OcrOptions } from "./ocr/OcrOptions";
+import { OfficeInfo } from "./office/OfficeInfo";
 import { MERGE_DEFAULTS, MergeOptions } from "./merge/MergeOptions";
 import { PAGE_NUMBER_DEFAULTS, PageNumberOptions } from "./page_numbers/PageNumberOptions";
 import { PROTECT_DEFAULTS, ProtectOptions, RepairInfo, UnlockInfo } from "./protect/ProtectOptions";
@@ -34,6 +37,10 @@ export interface ToolUi {
   minFiles?: number;
   /** Les réglages sont complets (ex. mot de passe saisi). */
   ready?: (options: unknown) => boolean;
+  /** Extensions acceptées (par défaut : PDF). */
+  accepts?: string[];
+  /** Composant externe nécessaire. */
+  requires?: "qpdf" | "libreoffice" | "tesseract";
 }
 
 export const TOOL_UI: Record<string, ToolUi> = {
@@ -42,18 +49,31 @@ export const TOOL_UI: Record<string, ToolUi> = {
   split: { Options: SplitOptions, defaults: SPLIT_DEFAULTS, suffix: "", multiOutput: true },
   page_numbers: { Options: PageNumberOptions, defaults: PAGE_NUMBER_DEFAULTS, suffix: "_numerote" },
   crop: { Options: CropOptions, defaults: CROP_DEFAULTS, suffix: "_rogne" },
-  compress: { Options: CompressOptions, defaults: COMPRESS_DEFAULTS, suffix: "_compresse" },
-  repair: { Options: RepairInfo, defaults: {}, suffix: "_repare" },
+  compress: { Options: CompressOptions, defaults: COMPRESS_DEFAULTS, suffix: "_compresse", requires: "qpdf" },
+  repair: { Options: RepairInfo, defaults: {}, suffix: "_repare", requires: "qpdf" },
   protect: {
     Options: ProtectOptions,
     defaults: PROTECT_DEFAULTS,
     suffix: "_protege",
+    requires: "qpdf",
     ready: (o) => {
       const v = o as { user_password: string; owner_password: string };
       return v.user_password.length >= 4 || v.owner_password.length >= 4;
     },
   },
-  unlock: { Options: UnlockInfo, defaults: {}, suffix: "_deverrouille" },
+  unlock: { Options: UnlockInfo, defaults: {}, suffix: "_deverrouille", requires: "qpdf" },
+  images_to_pdf: {
+    Options: ImagesOptions,
+    defaults: IMAGES_DEFAULTS,
+    suffix: "",
+    combined: true,
+    multiOutput: true,
+    accepts: ["jpg", "jpeg", "png", "webp", "tif", "tiff", "heic", "heif"],
+  },
+  word_to_pdf: { Options: OfficeInfo, defaults: {}, suffix: "", accepts: ["doc", "docx", "odt", "rtf", "fodt"], requires: "libreoffice" },
+  powerpoint_to_pdf: { Options: OfficeInfo, defaults: {}, suffix: "", accepts: ["ppt", "pptx", "odp", "fodp"], requires: "libreoffice" },
+  excel_to_pdf: { Options: OfficeInfo, defaults: {}, suffix: "", accepts: ["xls", "xlsx", "ods", "csv", "fods"], requires: "libreoffice" },
+  ocr: { Options: OcrOptions, defaults: OCR_DEFAULTS, suffix: "_ocr", multiOutput: true, requires: "tesseract" },
   watermark: {
     Options: WatermarkOptions,
     defaults: WATERMARK_DEFAULTS,

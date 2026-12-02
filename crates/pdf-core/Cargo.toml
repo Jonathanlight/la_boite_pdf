@@ -59,6 +59,7 @@ pades = ["dep:cms", "dep:x509-cert", "dep:der", "dep:spki", "dep:pkcs8", "dep:pk
 vectorize = ["dep:visioncortex", "dep:base64"]
 
 [dev-dependencies]
+zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 image = { version = "0.25", default-features = false, features = ["png"] }
 serde_json.workspace = true
 parking_lot.workspace = true

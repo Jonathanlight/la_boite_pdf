@@ -37,6 +37,10 @@ aucune licence GPL ou AGPL.
 | tempfile | 3 | MIT OR Apache-2.0 | dossiers temporaires | active |
 | clap | 4.6 | MIT OR Apache-2.0 | CLI | active |
 | zip | 9 (deflate via zlib-rs) | MIT | sortie ZIP des fichiers multiples | active |
+| url | 2 | MIT OR Apache-2.0 | validation des adresses (HTML → PDF) | active |
+| objc2, objc2-foundation, objc2-web-kit, block2 (macOS) | 0.6 / 0.3 / 0.3 / 0.6 | MIT | WKWebView.createPDF | déjà utilisés par Tauri (wry) |
+| webview2-com, windows (Windows) | 0.39 / 0.62 | MIT | PrintToPdf de WebView2 | déjà utilisés par Tauri |
+| webkit2gtk, gtk (Linux) | 3 / 0.19 | MIT | impression vers fichier | déjà utilisés par Tauri |
 | mozjpeg | 0.10.13 (sans SIMD : ni nasm ni cmake) | IJG (+ BSD, zlib pour mozjpeg-sys) | recodage JPEG (Compresser) | active |
 | tracing / tracing-subscriber | 0.1 / 0.3 | MIT | journaux | active |
 | svgtypes | 0.16 | MIT OR Apache-2.0 | analyse des chemins et transforms SVG (signatures) | active (resvg) |

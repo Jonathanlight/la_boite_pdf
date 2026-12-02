@@ -147,6 +147,15 @@ export interface CertSignOptions {
   appearance: unknown[];
 }
 
+export interface HtmlOptions {
+  source: { kind: "file"; path: string } | { kind: "url"; url: string };
+  paper: "a4" | "letter";
+  landscape: boolean;
+  margin_mm: number;
+  viewport_width: number;
+  hide_banners: boolean;
+}
+
 export function isErrorPayload(e: unknown): e is ErrorPayload {
   return typeof e === "object" && e !== null && "code" in e && "message" in e;
 }
@@ -200,6 +209,8 @@ export const bridge = {
   certSign: (input: InputFile, item: string, certPassword: string, options: CertSignOptions, output: OutputSettings) =>
     invoke<{ path: string }>("cert_sign", { request: { input, item, certPassword, options, output } }),
   verifySignatures: (input: InputFile) => invoke<SignatureReport[]>("verify_signatures", { input }),
+  ocrLanguages: () => invoke<string[]>("ocr_languages"),
+  htmlToPdf: (options: HtmlOptions, output: OutputSettings) => invoke<{ path: string }>("html_to_pdf", { options, output }),
   onVaultLocked: (cb: () => void): Promise<UnlistenFn> =>
     listen("vault-locked", () => {
       cb();

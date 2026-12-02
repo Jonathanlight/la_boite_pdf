@@ -8,7 +8,11 @@ use crate::tool::DynTool;
 pub mod common;
 pub mod compress;
 pub mod crop;
+pub mod images_to_pdf;
 pub mod merge;
+#[cfg(feature = "pdfium")]
+pub mod ocr;
+pub mod office;
 pub mod organize;
 pub mod page_numbers;
 pub mod protect;
@@ -33,6 +37,12 @@ pub fn registry() -> Vec<Arc<dyn DynTool>> {
         Arc::new(protect::Protect),
         Arc::new(protect::Unlock),
         Arc::new(watermark::Watermark),
+        Arc::new(images_to_pdf::ImagesToPdf),
+        Arc::new(office::WORD),
+        Arc::new(office::POWERPOINT),
+        Arc::new(office::EXCEL),
+        #[cfg(feature = "pdfium")]
+        Arc::new(ocr::Ocr),
     ]
 }
 
