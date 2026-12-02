@@ -83,7 +83,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           python3 -m venv /tmp/hanko
-          /tmp/hanko/bin/pip install --quiet "pyhanko[cli]"
+          /tmp/hanko/bin/pip install --quiet pyhanko pyhanko-cli
           cargo run -q -p pdf-core --features pades --example pades_sample -- /tmp/pades
           for pair in rsa-aes:rsa ec-aes:ec rsa-legacy:rsa; do
             f=${pair%%:*}; c=${pair##*:}
