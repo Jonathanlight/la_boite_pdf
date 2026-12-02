@@ -1,22 +1,23 @@
 /**
- * Navigation et préférences d'affichage. Les préférences (thème, fichiers
- * récents) sont gardées dans localStorage ; le passage aux préférences
- * persistantes côté Rust est prévu au J8.
+ * Navigation et préférences d'affichage. Le thème est gardé dans
+ * localStorage ; les fichiers récents sont tenus par Rust (ils
+ * alimentent la liste des fichiers autorisés).
  */
 import { create } from "zustand";
+
+import { bridge } from "@/lib/bridge";
 
 import type { CategoryFilter } from "@/tools/catalog";
 
 export type Screen =
   | { name: "home" }
   | { name: "tool"; toolId: string }
-  | { name: "viewer"; path: string };
+  | { name: "sign"; path: string }
+  | { name: "library" };
 
 export type ThemePref = "system" | "light" | "dark";
 
-const RECENTS_KEY = "laboitepdf.recents";
 const THEME_KEY = "laboitepdf.theme";
-const MAX_RECENTS = 8;
 
 function load<T>(key: string, fallback: T): T {
   try {
@@ -52,6 +53,7 @@ interface UiState {
   setQuery: (q: string) => void;
   setTheme: (t: ThemePref) => void;
   addRecent: (path: string) => void;
+  loadRecents: () => Promise<void>;
 }
 
 export const useUi = create<UiState>((set) => ({
@@ -59,7 +61,7 @@ export const useUi = create<UiState>((set) => ({
   category: "all",
   query: "",
   theme: load<ThemePref>(THEME_KEY, "system"),
-  recents: load<string[]>(RECENTS_KEY, []),
+  recents: [],
   go: (screen) => {
     set({ screen });
   },
@@ -75,11 +77,11 @@ export const useUi = create<UiState>((set) => ({
     set({ theme });
   },
   addRecent: (path) => {
-    set((s) => {
-      const recents = [path, ...s.recents.filter((p) => p !== path)].slice(0, MAX_RECENTS);
-      save(RECENTS_KEY, recents);
-      return { recents };
-    });
+    set((s) => ({ recents: [path, ...s.recents.filter((p) => p !== path)].slice(0, 12) }));
+    void bridge.addRecent(path).catch(() => undefined);
+  },
+  loadRecents: async () => {
+    set({ recents: await bridge.recentFiles() });
   },
 }));
 

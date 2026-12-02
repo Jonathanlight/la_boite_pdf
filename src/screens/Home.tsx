@@ -1,8 +1,8 @@
-import { open } from "@tauri-apps/plugin-dialog";
 import { useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 
 import { Icon, ICONS } from "@/components/Icon";
+import { bridge } from "@/lib/bridge";
 import { useUi } from "@/stores/ui";
 import { CATALOG, isAvailable, type ToolEntry } from "@/tools/catalog";
 
@@ -40,7 +40,7 @@ export function Home() {
 
   const tools = useMemo(() => {
     const q = normalize(query.trim());
-    return CATALOG.filter((tool) => !tool.featured)
+    return CATALOG.filter((tool) => !tool.featured || category === "security" || query.trim())
       .filter((tool) => category === "all" || tool.category === category)
       .filter(
         (tool) =>
@@ -49,13 +49,13 @@ export function Home() {
       );
   }, [category, query, t]);
 
-  const showFeatured = !query.trim() && (category === "all" || category === "security");
+  const showFeatured = !query.trim() && category === "all";
 
   const openForSigning = async () => {
-    const file = await open({ multiple: false, filters: [{ name: "PDF", extensions: ["pdf"] }] });
-    if (typeof file === "string") {
+    const [file] = await bridge.pickFiles(["pdf"], false);
+    if (file) {
       addRecent(file);
-      go({ name: "viewer", path: file });
+      go({ name: "sign", path: file });
     }
   };
 
@@ -127,7 +127,8 @@ export function Home() {
                 <button
                   type="button"
                   onClick={() => {
-                    go({ name: "tool", toolId: tool.id });
+                    if (tool.id === "sign") void openForSigning();
+                    else go({ name: "tool", toolId: tool.id });
                   }}
                   className={`flex h-full min-h-24 w-full flex-col gap-2.5 rounded-xl border border-line bg-surface p-4 text-left transition-all hover:-translate-y-px hover:border-line-strong hover:shadow-card ${
                     available ? "" : "opacity-60"

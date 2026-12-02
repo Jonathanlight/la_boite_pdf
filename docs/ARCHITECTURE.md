@@ -150,6 +150,92 @@ purgés.
 - Prévu au J1 : verrouillage (Touch ID, Windows Hello, mot de passe),
   export/import chiffré par mot de passe et attributs des signatures.
 
+## Module Signature (J1)
+
+### Format des signatures
+
+Une signature, un paraphe ou un tampon est un **SVG fait uniquement de
+chemins remplis** (`<path d>`, en `currentColor`), avec une viewBox serrée.
+Les trois modes de création produisent ce format :
+
+- **Dessiner** : `perfect-freehand` transforme les points (pression du
+  stylet si elle est disponible, sinon simulée d'après la vitesse) en
+  contours remplis ;
+- **Taper** : opentype.js convertit le texte en contours, avec 8 polices
+  manuscrites embarquées. Une fois créée, la signature ne dépend plus de
+  la police ;
+- **Importer** : Rust (`pdf_core::vectorize`) normalise l'éclairage (division
+  par un flou de grand rayon), applique un seuil d'Otsu réglable et un
+  recadrage, puis vectorise avec visioncortex.
+
+`pdf_core::svg` convertit ce sous-ensemble (chemins, groupes, transforms,
+`fill-rule`, traits) en opérateurs PDF. Tout autre élément (`<script>`,
+`<image>`…) est ignoré, et la taille comme le nombre de segments sont
+plafonnés.
+
+### Pose et aplatissement (`tools::sign`)
+
+- Un placement donne la position du coin haut-gauche **en fraction de la
+  page affichée**, la taille **en points**, la rotation et les pages
+  visées (`page` ou `all` avec exclusions). Ce choix garde une position
+  relative identique sur des PDF de formats différents (lots) et une
+  taille réelle constante.
+- `geometry::page_geometry` calcule la matrice « affiché → espace PDF » à
+  partir du CropBox/MediaBox et du `/Rotate` (hérité compris).
+- Chaque élément devient un **Form XObject** ; la page reçoit
+  `q … Q` autour de son contenu d'origine, puis `q cm /LbpSigN Do Q`. Aucune
+  annotation n'est créée : la signature fait partie du contenu de la page.
+- Les ressources partagées ou héritées sont copiées sur la page avant
+  modification, si bien que les autres pages ne changent pas.
+- Les textes (date, nom, texte libre) restent du vrai texte en Helvetica
+  (WinAnsi) : ils sont sélectionnables et indexables.
+- **Mise à jour incrémentale** : le document est modifié en mémoire, puis
+  seuls les objets nouveaux ou changés sont ajoutés après les octets
+  d'origine (`IncrementalDocument`). Une signature numérique existante
+  couvre toujours ses octets, et un PDF chiffré reste chiffré. Elle est
+  proposée par défaut pour un PDF signé ou chiffré.
+- Tests : rendu identique au pixel près hors de la zone signée, page
+  tournée par héritage, aucune annotation, exclusion de pages, octets
+  d'origine conservés, chiffrement préservé.
+
+### Aimantage (`anchors`)
+
+Sont détectés : les champs de signature AcroForm (via lopdf), les traits
+horizontaux dessinés (objets « path » de PDFium) ou tapés (`_____`), et
+les libellés (« Signature », « Lu et approuvé », « Bon pour accord »…).
+L'interface aimante l'élément à moins de 12 pt : il repose sur un trait,
+s'ajuste dans un champ ou se place sous un libellé. `Alt` désactive
+l'aimantage.
+
+### Bibliothèque et verrouillage
+
+| Mode | Où est la clé maîtresse | Sans action de l'utilisateur |
+|---|---|---|
+| Aucun | trousseau du système | coffre lisible par l'app |
+| Mot de passe | seulement chiffrée par Argon2id(mot de passe) dans `lock.json` | **illisible**, même pour l'app |
+| Touch ID / Windows Hello | trousseau + copie chiffrée par mot de passe (recours) | libérée après authentification du système |
+
+Le mode biométrique est un contrôle de présence fourni par le système (via
+robius-authentication) : il ne protège pas d'un logiciel malveillant qui
+s'exécuterait sous la session de l'utilisateur. Le mode mot de passe, lui,
+est cryptographique. Le verrouillage automatique libère le coffre, ce qui
+efface la clé de la mémoire, après la durée d'inactivité choisie. Sous
+Linux, le mode biométrique n'est pas proposé, la prise en charge de polkit
+par la crate étant incomplète.
+
+L'export (`.lbpvault`) est chiffré par Argon2id(mot de passe) avec
+AES-256-GCM. L'import ajoute les éléments avec de nouveaux identifiants.
+
+### Liste blanche des fichiers
+
+`src-tauri/src/grants.rs` : l'interface ne peut lire ou traiter que des
+chemins choisis dans un dialogue natif (`pick_files`, `pick_folder`,
+`pick_save_path`), déposés dans la fenêtre (autorisés par le gestionnaire
+`WindowEvent::DragDrop` avant que l'interface ne les reçoive), produits par
+une tâche ou présents dans les fichiers récents. Les chemins sont
+canonicalisés, ce qui empêche de contourner la liste par `..` ou par un
+lien symbolique.
+
 ## Composants externes
 
 Ils sont détectés au démarrage (`src-tauri/src/sidecars.rs`), d'abord dans
@@ -182,10 +268,8 @@ pdf.js (polices standard, CMaps, WASM, profils ICC) sont copiées dans
 `public/pdfjs` au moment du build. Les permissions Tauri se limitent aux
 dialogues ouvrir/enregistrer et à « Afficher dans le dossier ».
 
-`read_pdf_range` n'accepte que des chemins `.pdf` vers des fichiers
-existants, par blocs de 8 Mo au plus. Limite connue : il ne vérifie pas que
-le fichier a été choisi par l'utilisateur. Une liste blanche alimentée par
-les dialogues et le glisser-déposer est prévue au J1.
+`read_pdf_range` n'accepte que des chemins `.pdf` autorisés par la liste
+blanche, par blocs de 8 Mo au plus.
 
 ## Tests
 
@@ -194,7 +278,8 @@ les dialogues et le glisser-déposer est prévue au J1.
 | Unitaires | `crates/*/src` | plages de pages, sorties, crypto, mots de passe |
 | Intégration cœur | `crates/pdf-core/tests/core.rs` | chiffré, corrompu, rotation héritée, file de tâches (isolation des erreurs, pas d'écrasement, purge) |
 | Visuel | `crates/pdf-core/tests/pdfium.rs` | rendu PDFium avant/après, comparaison au pixel près |
-| Coffre | `crates/sign-vault/tests/vault.rs` | rien en clair sur le disque, illisible sans clé, fichiers échangés rejetés |
+| Coffre | `crates/sign-vault/tests/` | rien en clair sur le disque, illisible sans clé, fichiers échangés rejetés, verrouillage par mot de passe, export/import |
+| Signature | `crates/pdf-core/tests/sign.rs` | aplatissement, pixels inchangés hors zone, rotation, incrémental, chiffrement |
 | CLI | `crates/pdf-cli/tests/cli.rs` | vrai binaire, `qpdf --check` sur les sorties, mot de passe jamais affiché |
 | Front | `src/**/*.test.ts` | réducteur de la file de tâches |
 

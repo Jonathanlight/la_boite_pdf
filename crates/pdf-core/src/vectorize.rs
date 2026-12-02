@@ -20,6 +20,9 @@ pub struct VectorizeOptions {
     pub crop: Option<[f64; 4]>,
     /// Plus grand côté après réduction, en pixels.
     pub max_side: u32,
+    /// Joindre un aperçu PNG noir et blanc de l'image entière (avant
+    /// recadrage), pour régler le seuil et tracer le recadrage.
+    pub preview: bool,
 }
 
 impl Default for VectorizeOptions {
@@ -28,6 +31,7 @@ impl Default for VectorizeOptions {
             threshold: None,
             crop: None,
             max_side: 1600,
+            preview: false,
         }
     }
 }
@@ -38,6 +42,31 @@ pub struct Vectorized {
     /// Seuil effectivement utilisé (utile quand il était automatique).
     pub threshold: u8,
     pub paths: usize,
+    /// `data:image/png;base64,…`, si demandé.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub preview_png: Option<String>,
+}
+
+/// Aperçu noir et blanc, réduit à 640 px de large au plus.
+fn preview_png(normalized: &GrayImage, threshold: u8) -> Result<String> {
+    use base64::Engine as _;
+    let mut bw = normalized.clone();
+    for p in bw.pixels_mut() {
+        p[0] = if p[0] < threshold { 0 } else { 255 };
+    }
+    let img = image::DynamicImage::ImageLuma8(bw);
+    let img = if img.width() > 640 {
+        img.resize(640, 640, image::imageops::FilterType::Triangle)
+    } else {
+        img
+    };
+    let mut png = Vec::new();
+    img.write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png)
+        .map_err(|e| Error::Internal(e.to_string()))?;
+    Ok(format!(
+        "data:image/png;base64,{}",
+        base64::engine::general_purpose::STANDARD.encode(png)
+    ))
 }
 
 fn bad_image(path: &Path, detail: impl Into<String>) -> Error {
@@ -160,29 +189,8 @@ fn otsu(img: &GrayImage) -> u8 {
     best_t
 }
 
-pub fn vectorize(path: &Path, opts: &VectorizeOptions) -> Result<Vectorized> {
-    let mut img = load(path)?;
-    if let Some([cx, cy, cw, ch]) = opts.crop {
-        let valid = [cx, cy, cw, ch].iter().all(|v| v.is_finite()) && cw > 0.0 && ch > 0.0;
-        if !valid {
-            return Err(Error::InvalidOptions("recadrage invalide".into()));
-        }
-        let (w, h) = (f64::from(img.width()), f64::from(img.height()));
-        let x = (cx.clamp(0.0, 1.0) * w) as u32;
-        let y = (cy.clamp(0.0, 1.0) * h) as u32;
-        let cw = ((cw.clamp(0.0, 1.0) * w) as u32)
-            .min(img.width() - x)
-            .max(1);
-        let ch = ((ch.clamp(0.0, 1.0) * h) as u32)
-            .min(img.height() - y)
-            .max(1);
-        img = img.crop_imm(x, y, cw, ch);
-    }
-    let max = opts.max_side.clamp(64, 4000);
-    if img.width() > max || img.height() > max {
-        img = img.resize(max, max, image::imageops::FilterType::Triangle);
-    }
-    // La transparence compte comme du papier blanc.
+/// Niveaux de gris normalisés (éclairage corrigé), transparence = papier.
+fn prepare(img: &image::DynamicImage) -> GrayImage {
     let rgba = img.to_rgba8();
     let mut gray = GrayImage::new(rgba.width(), rgba.height());
     for (p, g) in rgba.pixels().zip(gray.pixels_mut()) {
@@ -190,8 +198,42 @@ pub fn vectorize(path: &Path, opts: &VectorizeOptions) -> Result<Vectorized> {
         let lum = 0.299 * f64::from(p[0]) + 0.587 * f64::from(p[1]) + 0.114 * f64::from(p[2]);
         g[0] = (lum * a + 255.0 * (1.0 - a)) as u8;
     }
-    let normalized = normalize_lighting(&gray);
-    let threshold = opts.threshold.unwrap_or_else(|| otsu(&normalized));
+    normalize_lighting(&gray)
+}
+
+pub fn vectorize(path: &Path, opts: &VectorizeOptions) -> Result<Vectorized> {
+    let mut img = load(path)?;
+    let max = opts.max_side.clamp(64, 4000);
+    if img.width() > max || img.height() > max {
+        img = img.resize(max, max, image::imageops::FilterType::Triangle);
+    }
+    let full = prepare(&img);
+    let threshold = opts.threshold.unwrap_or_else(|| otsu(&full));
+    let preview_png = if opts.preview {
+        Some(preview_png(&full, threshold)?)
+    } else {
+        None
+    };
+    let mut normalized = full;
+    if let Some([cx, cy, cw, ch]) = opts.crop {
+        let valid = [cx, cy, cw, ch].iter().all(|v| v.is_finite()) && cw > 0.0 && ch > 0.0;
+        if !valid {
+            return Err(Error::InvalidOptions("recadrage invalide".into()));
+        }
+        let (w, h) = (
+            f64::from(normalized.width()),
+            f64::from(normalized.height()),
+        );
+        let x = ((cx.clamp(0.0, 1.0) * w) as u32).min(normalized.width() - 1);
+        let y = ((cy.clamp(0.0, 1.0) * h) as u32).min(normalized.height() - 1);
+        let cw = ((cw.clamp(0.0, 1.0) * w) as u32)
+            .min(normalized.width() - x)
+            .max(1);
+        let ch = ((ch.clamp(0.0, 1.0) * h) as u32)
+            .min(normalized.height() - y)
+            .max(1);
+        normalized = image::imageops::crop_imm(&normalized, x, y, cw, ch).to_image();
+    }
 
     let (w, h) = (normalized.width() as usize, normalized.height() as usize);
     let mut binary = BinaryImage::new_w_h(w, h);
@@ -260,6 +302,7 @@ pub fn vectorize(path: &Path, opts: &VectorizeOptions) -> Result<Vectorized> {
         svg,
         threshold,
         paths,
+        preview_png,
     })
 }
 

@@ -2,7 +2,6 @@
  * Écran commun à tous les outils : dépôt de fichiers, miniatures, aperçu,
  * réglages à droite, sortie et file de tâches.
  */
-import { open } from "@tauri-apps/plugin-dialog";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -221,8 +220,8 @@ export function ToolScreen({ toolId }: { toolId: string }) {
                 <button
                   type="button"
                   onClick={() => {
-                    void open({ directory: true }).then((d) => {
-                      if (typeof d === "string") setOutputDir(d);
+                    void bridge.pickFolder().then((d) => {
+                      if (d) setOutputDir(d);
                     });
                   }}
                   className="ml-auto shrink-0 text-[13px] font-medium text-accent-text hover:underline"

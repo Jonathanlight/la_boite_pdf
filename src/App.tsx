@@ -5,9 +5,11 @@ import { Sidebar } from "@/components/Sidebar";
 import { bridge } from "@/lib/bridge";
 import { Home } from "@/screens/Home";
 import { ToolScreen } from "@/screens/ToolScreen";
-import { ViewerScreen } from "@/screens/ViewerScreen";
+import { Library } from "@/screens/Library";
+import { SignScreen } from "@/screens/SignScreen";
 import { useJobs } from "@/stores/jobs";
 import { applyTheme, useUi } from "@/stores/ui";
+import { useVault } from "@/stores/vault";
 
 export function App() {
   const screen = useUi((s) => s.screen);
@@ -17,6 +19,33 @@ export function App() {
   useEffect(() => {
     applyTheme(theme);
   }, [theme]);
+
+  useEffect(() => {
+    void useUi.getState().loadRecents();
+    const locked = bridge.onVaultLocked(() => {
+      useVault.getState().forget();
+      void useVault.getState().refresh();
+    });
+    // Signale l'activité au coffre (verrouillage automatique), au plus
+    // toutes les 30 secondes.
+    let last = 0;
+    const ping = () => {
+      const now = Date.now();
+      if (now - last > 30_000) {
+        last = now;
+        void bridge.vaultActivity().catch(() => undefined);
+      }
+    };
+    window.addEventListener("pointerdown", ping);
+    window.addEventListener("keydown", ping);
+    return () => {
+      void locked.then((f) => {
+        f();
+      });
+      window.removeEventListener("pointerdown", ping);
+      window.removeEventListener("keydown", ping);
+    };
+  }, []);
 
   useEffect(() => {
     const unlisten = bridge.onJobEvent(apply);
@@ -32,7 +61,8 @@ export function App() {
       <Sidebar />
       {screen.name === "home" && <Home />}
       {screen.name === "tool" && <ToolScreen key={screen.toolId} toolId={screen.toolId} />}
-      {screen.name === "viewer" && <ViewerScreen key={screen.path} path={screen.path} />}
+      {screen.name === "sign" && <SignScreen key={screen.path} path={screen.path} />}
+      {screen.name === "library" && <Library />}
       <PasswordDialog />
     </div>
   );

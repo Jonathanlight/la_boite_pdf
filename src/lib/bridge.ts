@@ -70,6 +70,49 @@ export type JobEvent =
       elapsed_ms: number;
     };
 
+export type ItemKind = "signature" | "initials" | "stamp" | "certificate";
+
+export interface ItemMeta {
+  id: string;
+  kind: ItemKind;
+  name: string;
+  created_at: number;
+  last_used_at: number | null;
+  favorite: boolean;
+  attrs: { ink?: string; [k: string]: unknown };
+}
+
+export type LockMode = "none" | "password" | "biometric";
+
+export interface VaultStatus {
+  mode: LockMode;
+  locked: boolean;
+  auto_lock_minutes: number;
+  biometric_available: boolean;
+}
+
+export interface Anchor {
+  kind: "field" | "line" | "label";
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  text?: string;
+}
+
+export interface Vectorized {
+  svg: string;
+  threshold: number;
+  paths: number;
+  preview_png?: string;
+}
+
+export interface VectorizeOptions {
+  threshold?: number | null;
+  crop?: [number, number, number, number] | null;
+  preview?: boolean;
+}
+
 export function isErrorPayload(e: unknown): e is ErrorPayload {
   return typeof e === "object" && e !== null && "code" in e && "message" in e;
 }
@@ -85,6 +128,41 @@ export const bridge = {
   readPdfRange: async (path: string, offset: number, length: number) =>
     new Uint8Array(await invoke<ArrayBuffer>("read_pdf_range", { path, offset, length })),
   revealInFolder: (path: string) => invoke<null>("reveal_in_folder", { path }),
+  pickFiles: (extensions: string[], multiple = true) =>
+    invoke<string[]>("pick_files", { extensions, multiple }),
+  pickFolder: () => invoke<string | null>("pick_folder"),
+  pickSavePath: (defaultName: string, extension: string) =>
+    invoke<string | null>("pick_save_path", { defaultName, extension }),
+  recentFiles: () => invoke<string[]>("recent_files"),
+  addRecent: (path: string) => invoke<null>("add_recent", { path }),
+  detectAnchors: (input: InputFile, page: number) => invoke<Anchor[]>("detect_anchors", { input, page }),
+  vectorize: (path: string, options: VectorizeOptions) =>
+    invoke<Vectorized>("vectorize_signature", { path, options }),
+
+  vaultStatus: () => invoke<VaultStatus>("vault_status"),
+  vaultUnlock: (password?: string) => invoke<null>("vault_unlock", { password: password ?? null }),
+  vaultLock: () => invoke<null>("vault_lock"),
+  vaultActivity: () => invoke<null>("vault_activity"),
+  vaultList: () => invoke<ItemMeta[]>("vault_list"),
+  vaultGet: (id: string) => invoke<string>("vault_get", { id }),
+  vaultAdd: (item: { kind: ItemKind; name: string; svg: string; attrs: Record<string, unknown>; favorite: boolean }) =>
+    invoke<ItemMeta>("vault_add", { item }),
+  vaultUpdate: (
+    id: string,
+    patch: { name?: string; favorite?: boolean; kind?: ItemKind; attrs?: Record<string, unknown> },
+  ) => invoke<ItemMeta>("vault_update", { id, patch }),
+  vaultTouch: (id: string) => invoke<null>("vault_touch", { id }),
+  vaultDuplicate: (id: string, suffix: string) => invoke<ItemMeta>("vault_duplicate", { id, suffix }),
+  vaultDelete: (id: string) => invoke<null>("vault_delete", { id }),
+  vaultReorder: (order: string[]) => invoke<null>("vault_reorder", { order }),
+  vaultSetLock: (mode: LockMode, password: string | null, autoLockMinutes: number) =>
+    invoke<null>("vault_set_lock", { mode, password, autoLockMinutes }),
+  vaultExport: (path: string, password: string) => invoke<null>("vault_export", { path, password }),
+  vaultImport: (path: string, password: string) => invoke<number>("vault_import", { path, password }),
+  onVaultLocked: (cb: () => void): Promise<UnlistenFn> =>
+    listen("vault-locked", () => {
+      cb();
+    }),
   onJobEvent: (cb: (e: JobEvent) => void): Promise<UnlistenFn> =>
     listen<JobEvent>("job-event", (e) => {
       cb(e.payload);
