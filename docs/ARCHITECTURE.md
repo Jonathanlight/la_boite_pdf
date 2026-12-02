@@ -441,6 +441,33 @@ Performance mesurée en version optimisée : fusion de 100 PDF de 10 pages en
   Limites : les pages censurées deviennent des images (taille, netteté) ;
   les signets et les annotations des autres pages ne sont pas modifiés.
 
+## Comparer, PDF/A, PDF → images (J7)
+
+- **Texte positionné** (`textlayer`, PDFium) : caractères avec rectangle
+  affiché, taille, police, gras, italique. Partagé par la censure, la
+  comparaison et l'analyse de mise en page.
+- **Comparer** (`tools/compare.rs`) : mots des deux documents, différences
+  par `similar` (Patience, délai maximal de 20 s, résultat marqué
+  « approché » au-delà), zones sur chaque version. Écran côte à côte
+  (défilement synchronisé, surlignage), superposition calculée au pixel
+  dans l'interface (vert : nouveau, rouge : ancien), liste navigable.
+  Rapport PDF : pages de synthèse puis nouvelle version surlignée.
+- **PDF → images** (`tools/pdf_to_images.rs`) : rendu par page (PNG ou
+  JPEG, 36 à 600 ppp, 12 000 px au plus) ou extraction des images
+  incorporées (XObjects de formulaire compris), dédoublonnées par
+  empreinte.
+- **PDF/A** (`pdfa/`, outil `pdf_to_pdfa`) : niveaux 1b, 2b, 3b. Polices
+  simples non incorporées remplacées par les Liberation (TrueType, largeurs
+  recalculées) ; profil sRGB v2 généré dans le code ; XMP non compressé
+  synchronisé avec /Info (clés non standard retirées) ; table xref
+  classique ; nettoyage des scripts, actions, pièces jointes (1b, 2b),
+  annotations sans apparence, interpolation, fonctions de transfert, LZW,
+  XFA. Un contrôle interne bloque la sortie si un point reste non conforme
+  (transparence, calques ou JPEG 2000 en 1b, CMJN, polices à symboles).
+  La CI valide les sorties de test avec veraPDF 1.30.3.
+- **Mise en page** (`layout`, `markdown`) : prototype de l'étude
+  `docs/etude-conversion-depuis-pdf.md`, pas encore exposé comme outil.
+
 ## Composants externes
 
 Ils sont détectés au démarrage (`src-tauri/src/sidecars.rs`), d'abord dans

@@ -72,5 +72,9 @@ tempfile.workspace = true
 workspace = true
 
 [[example]]
+name = "layout_probe"
+required-features = ["pdfium"]
+
+[[example]]
 name = "pades_sample"
 required-features = ["pades"]

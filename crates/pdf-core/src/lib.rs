@@ -29,6 +29,10 @@ pub mod workspace;
 #[cfg(feature = "pdfium")]
 pub mod anchors;
 #[cfg(feature = "pdfium")]
+pub mod layout;
+#[cfg(feature = "pdfium")]
+pub mod markdown;
+#[cfg(feature = "pdfium")]
 pub mod raster;
 #[cfg(feature = "pdfium")]
 pub mod textlayer;
