@@ -14,6 +14,9 @@ export type Screen =
   | { name: "tool"; toolId: string }
   | { name: "sign"; path: string }
   | { name: "organize"; path: string }
+  | { name: "edit"; path: string }
+  | { name: "forms"; path: string }
+  | { name: "redact"; path: string }
   | { name: "library" }
   | { name: "html" };
 

@@ -101,9 +101,12 @@ fn visible_appearance_and_second_signature() {
             width: 160.0,
             height: 50.0,
             rotation: 0.0,
+            opacity: None,
+            multiply: false,
             content: Content::Svg {
                 svg: r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 30"><path d="M0 20Q25 0 50 20T100 20V30H0Z"/></svg>"#.into(),
                 color: "#2440C9".into(),
+                keep_colors: false,
             },
         },
         Placement {
@@ -113,6 +116,8 @@ fn visible_appearance_and_second_signature() {
             width: 160.0,
             height: 10.0,
             rotation: 0.0,
+            opacity: None,
+            multiply: false,
             content: Content::Text { text: "Signé numériquement par Test RSA".into(), color: "#000000".into() },
         },
     ];

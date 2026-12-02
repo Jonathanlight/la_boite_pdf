@@ -3701,6 +3701,7 @@ dependencies = [
  "rand_core 0.6.4",
  "rayon",
  "rc2",
+ "regex",
  "roxmltree",
  "rsa",
  "serde",

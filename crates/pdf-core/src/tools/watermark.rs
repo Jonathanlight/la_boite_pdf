@@ -98,7 +98,7 @@ fn color(hex: &str) -> Result<[f64; 3]> {
 
 /// Image en XObject : JPEG transmis tel quel, sinon pixels RVB compressés
 /// avec masque de transparence.
-fn image_xobject(doc: &mut Document, path: &std::path::Path) -> Result<(ObjectId, f64)> {
+pub(crate) fn image_xobject(doc: &mut Document, path: &std::path::Path) -> Result<(ObjectId, f64)> {
     let bytes = std::fs::read(path).map_err(|e| Error::io(path, e))?;
     let format = image::guess_format(&bytes)
         .map_err(|e| Error::InvalidOptions(format!("image illisible : {e}")))?;

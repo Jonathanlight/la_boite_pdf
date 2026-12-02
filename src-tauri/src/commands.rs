@@ -188,6 +188,27 @@ pub async fn detect_content_box(
     blocking(move || pdf_core::raster::content_box(&input, page.saturating_sub(1))).await
 }
 
+/// Occurrences des motifs à censurer, pour les montrer avant d'appliquer.
+#[tauri::command]
+pub async fn find_redactions(
+    grants: State<'_, Arc<Grants>>,
+    input: InputFile,
+    patterns: Vec<tools::redact::Pattern>,
+) -> CmdResult<Vec<tools::redact::Match>> {
+    let input = checked_input(&grants, input)?;
+    blocking(move || tools::redact::find(&input, &patterns)).await
+}
+
+/// Champs de formulaire d'un PDF.
+#[tauri::command]
+pub async fn list_form_fields(
+    grants: State<'_, Arc<Grants>>,
+    input: InputFile,
+) -> CmdResult<Vec<pdf_core::forms::FieldInfo>> {
+    let input = checked_input(&grants, input)?;
+    blocking(move || Ok(pdf_core::forms::list_fields(&document::open(&input)?.doc))).await
+}
+
 #[tauri::command]
 pub async fn vectorize_signature(
     grants: State<'_, Arc<Grants>>,
@@ -196,6 +217,45 @@ pub async fn vectorize_signature(
 ) -> CmdResult<Vectorized> {
     let path = grants.check(&path)?;
     blocking(move || vectorize::vectorize(&path, &options)).await
+}
+
+/// Vérifie (et remplace par sa forme canonique) chaque chemin désigné par
+/// une clé pointée ; `*` parcourt tous les éléments d'un tableau.
+fn check_option_paths(
+    grants: &Grants,
+    value: &mut serde_json::Value,
+    parts: &[&str],
+) -> CmdResult<()> {
+    let Some((first, rest)) = parts.split_first() else {
+        if let Some(p) = value.as_str() {
+            let checked = grants.check(Path::new(p))?;
+            *value = serde_json::Value::String(checked.to_string_lossy().into_owned());
+        }
+        return Ok(());
+    };
+    if *first == "*" {
+        if let Some(items) = value.as_array_mut() {
+            for item in items {
+                check_option_paths(grants, item, rest)?;
+            }
+        }
+    } else if let Some(v) = value.get_mut(*first) {
+        check_option_paths(grants, v, rest)?;
+    }
+    Ok(())
+}
+
+/// Même règle pour les calques d'une signature PAdES.
+pub(crate) fn check_placement_paths(
+    grants: &Grants,
+    placements: &mut [pdf_core::tools::sign::Placement],
+) -> CmdResult<()> {
+    for p in placements {
+        if let pdf_core::tools::sign::Content::Image { path } = &mut p.content {
+            *path = grants.check(path)?;
+        }
+    }
+    Ok(())
 }
 
 #[tauri::command]
@@ -213,16 +273,8 @@ pub fn submit_job(
     // que pour les entrées.
     let mut options = options;
     for key in tool.meta().path_options {
-        let mut slot = Some(&mut options);
-        for part in key.split('.') {
-            slot = slot.and_then(|v| v.get_mut(part));
-        }
-        if let Some(v) = slot {
-            if let Some(p) = v.as_str() {
-                let checked = grants.check(Path::new(p))?;
-                *v = serde_json::Value::String(checked.to_string_lossy().into_owned());
-            }
-        }
+        let parts: Vec<&str> = key.split('.').collect();
+        check_option_paths(&grants, &mut options, &parts)?;
     }
     let inputs = inputs
         .into_iter()
@@ -303,6 +355,17 @@ pub async fn read_pdf_range(
     })
     .await?;
     Ok(tauri::ipc::Response::new(bytes))
+}
+
+/// Aperçu d'une image choisie (éditeur), en PNG réduit.
+#[tauri::command]
+pub async fn image_preview(
+    grants: State<'_, Arc<Grants>>,
+    path: PathBuf,
+) -> CmdResult<tauri::ipc::Response> {
+    let path = grants.check(&path)?;
+    let png = blocking(move || tools::images_to_pdf::thumbnail_png(&path, 1024)).await?;
+    Ok(tauri::ipc::Response::new(png))
 }
 
 #[tauri::command]

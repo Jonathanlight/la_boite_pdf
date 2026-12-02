@@ -125,9 +125,10 @@ pub async fn cert_sign(
         input,
         item,
         cert_password,
-        options,
+        mut options,
         output,
     } = request;
+    crate::commands::check_placement_paths(&grants, &mut options.appearance)?;
     let vault = Arc::clone(&vault);
     let grants = Arc::clone(&grants);
     let path = grants.check(&input.path)?;

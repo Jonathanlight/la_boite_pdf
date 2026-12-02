@@ -44,6 +44,7 @@ aucune licence GPL ou AGPL.
 | mozjpeg | 0.10.13 (sans SIMD : ni nasm ni cmake) | IJG (+ BSD, zlib pour mozjpeg-sys) | recodage JPEG (Compresser) | active |
 | tracing / tracing-subscriber | 0.1 / 0.3 | MIT | journaux | active |
 | svgtypes | 0.16 | MIT OR Apache-2.0 | analyse des chemins et transforms SVG (signatures) | active (resvg) |
+| regex | 1.13 (fonctionnalité `pdfium`) | MIT OR Apache-2.0 | recherche à censurer (texte, e-mail, téléphone, IBAN) ; taille des automates bornée à 1 Mio, pas de retour arrière exponentiel | active (rust-lang) |
 | roxmltree | 0.21 | MIT OR Apache-2.0 | lecture XML du SVG, sans entités externes | active |
 | visioncortex | 0.9 | MIT OR Apache-2.0 | vectorisation des signatures importées | active |
 | base64 | 0.22 | MIT OR Apache-2.0 | export de la bibliothèque, aperçu PNG | active |

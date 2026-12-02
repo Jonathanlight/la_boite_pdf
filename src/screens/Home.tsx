@@ -51,7 +51,7 @@ export function Home() {
 
   const showFeatured = !query.trim() && category === "all";
 
-  const openIn = async (screen: "sign" | "organize") => {
+  const openIn = async (screen: "sign" | "organize" | "edit" | "forms" | "redact") => {
     const [file] = await bridge.pickFiles(["pdf"], false);
     if (file) {
       addRecent(file);
@@ -129,7 +129,7 @@ export function Home() {
                   type="button"
                   onClick={() => {
                     if (tool.id === "sign") void openForSigning();
-                    else if (tool.id === "organize") void openIn("organize");
+                    else if (tool.id === "organize" || tool.id === "edit" || tool.id === "forms" || tool.id === "redact") void openIn(tool.id);
                     else if (tool.id === "html_to_pdf") go({ name: "html" });
                     else go({ name: "tool", toolId: tool.id });
                   }}
