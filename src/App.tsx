@@ -5,6 +5,7 @@ import i18n from "@/i18n";
 import { Sidebar } from "@/components/Sidebar";
 import { bridge, type OpenRequest } from "@/lib/bridge";
 import { Home } from "@/screens/Home";
+import { AssistantScreen } from "@/screens/AssistantScreen";
 import { CompareScreen } from "@/screens/CompareScreen";
 import { EditScreen } from "@/screens/EditScreen";
 import { FormsScreen } from "@/screens/FormsScreen";
@@ -101,6 +102,7 @@ export function App() {
       {screen.name === "html" && <HtmlScreen />}
       {screen.name === "workflows" && <WorkflowScreen />}
       {screen.name === "scan" && <ScanScreen />}
+      {screen.name === "assistant" && <AssistantScreen key={screen.path ?? ""} path={screen.path} />}
       {screen.name === "organize" && <OrganizeScreen key={screen.path} path={screen.path} />}
       {screen.name === "edit" && <EditScreen key={screen.path} path={screen.path} />}
       {screen.name === "forms" && <FormsScreen key={screen.path} path={screen.path} />}

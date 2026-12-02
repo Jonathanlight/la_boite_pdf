@@ -305,24 +305,10 @@ impl Tool for Translate {
         o: &TranslateOptions,
         ctx: &RunContext<'_>,
     ) -> Result<Vec<Produced>> {
-        let regular =
-            ttf_parser::Face::parse(SANS, 0).map_err(|e| Error::Internal(e.to_string()))?;
         let mut out = Vec::new();
         for input in inputs {
             let layouts = analyze(input, false)?;
-            let geometry = crate::document::open(input)?;
-            let lopdf_pages = geometry.doc.get_pages();
-            let pdfium = raster::init(None)?;
-            let mut doc = load(pdfium, input)?;
-            let font = doc
-                .fonts_mut()
-                .load_true_type_from_bytes(SANS, true)
-                .map_err(|e| Error::Internal(e.to_string()))?;
-            let bold = doc
-                .fonts_mut()
-                .load_true_type_from_bytes(SANS_BOLD, true)
-                .map_err(|e| Error::Internal(e.to_string()))?;
-            let mut overlaid = false;
+            let mut edits = Vec::new();
             let total = layouts.len() as u64;
             for (pi, layout) in layouts.iter().enumerate() {
                 ctx.cancel.check()?;
@@ -344,113 +330,220 @@ impl Tool for Translate {
                     &targets.iter().map(|(_, t)| t.clone()).collect::<Vec<_>>(),
                     ctx.cancel,
                 )?;
-                let Some(&pid) = lopdf_pages.get(&layout.number) else {
-                    continue;
-                };
-                let g = page_geometry(&geometry.doc, pid);
-                let Some(inv) = g.display_to_user.invert() else {
-                    continue;
-                };
-                let index =
-                    PdfPageIndex::try_from(pi).map_err(|_| Error::Internal("page".into()))?;
-                let mut page = doc
-                    .pages()
-                    .get(index)
-                    .map_err(|e| Error::Internal(e.to_string()))?;
-                let frames: Vec<[f64; 4]> = targets
-                    .iter()
-                    .filter_map(|(k, _)| layout.frames.get(*k).map(|f| f.rect))
-                    .collect();
-                // Retrait des objets texte d'origine (premier niveau).
-                let mut hit = vec![false; frames.len()];
-                let mut remove = Vec::new();
-                for (i, obj) in page.objects().iter().enumerate() {
-                    if obj.object_type() != PdfPageObjectType::Text {
-                        continue;
-                    }
-                    let Some(b) = obj.bounds().ok().and_then(|q| to_display(&g, &q.to_rect()))
-                    else {
+                for ((k, _), text) in targets.iter().zip(translated) {
+                    let Some(frame) = layout.frames.get(*k) else {
                         continue;
                     };
-                    let (cx, cy) = ((b[0] + b[2]) / 2.0, (b[1] + b[3]) / 2.0);
-                    if let Some(f) = frames.iter().position(|r| {
-                        cx >= r[0] - 1.0 && cx <= r[2] + 1.0 && cy >= r[1] - 1.0 && cy <= r[3] + 1.0
-                    }) {
-                        hit[f] = true;
-                        remove.push(i);
-                    }
-                }
-                for i in remove.into_iter().rev() {
-                    let _ = page.objects_mut().remove_object_at_index(i);
-                }
-                for (((k, _), text), (rect, removed)) in
-                    targets.iter().zip(&translated).zip(frames.iter().zip(&hit))
-                {
-                    let heading = matches!(layout.blocks.get(*k), Some(Block::Heading { .. }));
-                    let start = layout.frames.get(*k).map_or(11.0, |f| {
-                        if f.size > 0.0 {
-                            f.size
-                        } else {
-                            11.0
-                        }
+                    edits.push(BlockEdit {
+                        page: layout.number,
+                        rect: frame.rect,
+                        size: frame.size,
+                        heading: matches!(layout.blocks.get(*k), Some(Block::Heading { .. })),
+                        text,
                     });
-                    let (w, h) = (
-                        (rect[2] - rect[0]).max(20.0),
-                        (rect[3] - rect[1]).max(start),
-                    );
-                    let mut size = start;
-                    let mut lines = wrap(&regular, text, size, w);
-                    while (lines.len() as f64) * size * 1.2 > h * 1.15 && size > start * 0.6 {
-                        size *= 0.93;
-                        lines = wrap(&regular, text, size, w);
-                    }
-                    if !removed {
-                        // Texte d'origine imbriqué : recouvert d'un fond blanc.
-                        overlaid = true;
-                        let corners = [(rect[0], rect[1]), (rect[2], rect[3])]
-                            .map(|(x, y)| g.display_to_user.apply(x, y));
-                        let r = PdfRect::new_from_values(
-                            corners[0].1.min(corners[1].1) as f32,
-                            corners[0].0.min(corners[1].0) as f32,
-                            corners[0].1.max(corners[1].1) as f32,
-                            corners[0].0.max(corners[1].0) as f32,
-                        );
-                        let _ = page.objects_mut().create_path_object_rect(
-                            r,
-                            None,
-                            None,
-                            Some(PdfColor::WHITE),
-                        );
-                    }
-                    for (li, line) in lines.iter().enumerate() {
-                        let baseline = rect[1] + size * 0.85 + li as f64 * size * 1.2;
-                        let m = Matrix([1.0, 0.0, 0.0, -1.0, rect[0], baseline])
-                            .then(g.display_to_user);
-                        let Ok(mut obj) = page.objects_mut().create_text_object(
-                            PdfPoints::ZERO,
-                            PdfPoints::ZERO,
-                            line,
-                            if heading { bold } else { font },
-                            PdfPoints::new(size as f32),
-                        ) else {
-                            continue;
-                        };
-                        let [a, b, c, d, e, f] = m.0.map(|v| v as f32);
-                        let _ = obj.transform(a, b, c, d, e, f);
-                    }
                 }
-                let _ = inv;
-                page.regenerate_content()
-                    .map_err(|e| Error::Internal(e.to_string()))?;
                 ctx.progress.report(pi as u64 + 1, total);
             }
             let path = ctx.scratch.join(format!("{}.pdf", uuid::Uuid::new_v4()));
-            doc.save_to_file(&path)
-                .map_err(|e| Error::Internal(e.to_string()))?;
+            let overlaid = write_edits(input, &edits, &path)?;
             let mut warnings = vec!["ai_generated".to_owned()];
             if overlaid {
                 warnings.push("translation_overlaid".into());
             }
+            out.push(Produced {
+                path,
+                file_name: format!("{}.pdf", stem(&input.path)),
+                warnings,
+                report: None,
+            });
+        }
+        Ok(out)
+    }
+}
+
+/// Remplacement du texte d'un bloc (rectangle en points affichés).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct BlockEdit {
+    pub page: u32,
+    pub rect: [f64; 4],
+    /// Taille du texte d'origine (0 : 11 pt).
+    #[serde(default)]
+    pub size: f64,
+    #[serde(default)]
+    pub heading: bool,
+    pub text: String,
+}
+
+/// Réécrit des blocs : objets texte d'origine retirés (premier niveau),
+/// nouveau texte en Liberation Sans, taille réduite (jusqu'à 40 %) pour
+/// tenir dans le bloc. Renvoie `true` si un texte d'origine imbriqué a dû
+/// être recouvert d'un fond blanc.
+pub fn write_edits(input: &InputFile, edits: &[BlockEdit], dest: &std::path::Path) -> Result<bool> {
+    let regular = ttf_parser::Face::parse(SANS, 0).map_err(|e| Error::Internal(e.to_string()))?;
+    let geometry = crate::document::open(input)?;
+    let lopdf_pages = geometry.doc.get_pages();
+    let pdfium = raster::init(None)?;
+    let mut doc = load(pdfium, input)?;
+    let font = doc
+        .fonts_mut()
+        .load_true_type_from_bytes(SANS, true)
+        .map_err(|e| Error::Internal(e.to_string()))?;
+    let bold = doc
+        .fonts_mut()
+        .load_true_type_from_bytes(SANS_BOLD, true)
+        .map_err(|e| Error::Internal(e.to_string()))?;
+    let mut overlaid = false;
+    let mut pages: Vec<u32> = edits.iter().map(|e| e.page).collect();
+    pages.sort_unstable();
+    pages.dedup();
+    for number in pages {
+        let Some(&pid) = lopdf_pages.get(&number) else {
+            return Err(Error::PageOutOfRange {
+                page: number,
+                count: u32::try_from(lopdf_pages.len()).unwrap_or(u32::MAX),
+            });
+        };
+        let g = page_geometry(&geometry.doc, pid);
+        let index = PdfPageIndex::try_from(number.saturating_sub(1))
+            .map_err(|_| Error::Internal("page".into()))?;
+        let mut page = doc
+            .pages()
+            .get(index)
+            .map_err(|e| Error::Internal(e.to_string()))?;
+        let mine: Vec<&BlockEdit> = edits.iter().filter(|e| e.page == number).collect();
+        let mut hit = vec![false; mine.len()];
+        let mut remove = Vec::new();
+        for (i, obj) in page.objects().iter().enumerate() {
+            if obj.object_type() != PdfPageObjectType::Text {
+                continue;
+            }
+            let Some(b) = obj.bounds().ok().and_then(|q| to_display(&g, &q.to_rect())) else {
+                continue;
+            };
+            let (cx, cy) = ((b[0] + b[2]) / 2.0, (b[1] + b[3]) / 2.0);
+            if let Some(f) = mine.iter().position(|e| {
+                cx >= e.rect[0] - 1.0
+                    && cx <= e.rect[2] + 1.0
+                    && cy >= e.rect[1] - 1.0
+                    && cy <= e.rect[3] + 1.0
+            }) {
+                hit[f] = true;
+                remove.push(i);
+            }
+        }
+        for i in remove.into_iter().rev() {
+            let _ = page.objects_mut().remove_object_at_index(i);
+        }
+        for (edit, removed) in mine.iter().zip(&hit) {
+            let rect = edit.rect;
+            let start = if edit.size > 0.0 { edit.size } else { 11.0 };
+            let (w, h) = (
+                (rect[2] - rect[0]).max(20.0),
+                (rect[3] - rect[1]).max(start),
+            );
+            let mut size = start;
+            let mut lines = wrap(&regular, &edit.text, size, w);
+            while (lines.len() as f64) * size * 1.2 > h * 1.15 && size > start * 0.6 {
+                size *= 0.93;
+                lines = wrap(&regular, &edit.text, size, w);
+            }
+            if !removed {
+                overlaid = true;
+                let corners = [(rect[0], rect[1]), (rect[2], rect[3])]
+                    .map(|(x, y)| g.display_to_user.apply(x, y));
+                let r = PdfRect::new_from_values(
+                    corners[0].1.min(corners[1].1) as f32,
+                    corners[0].0.min(corners[1].0) as f32,
+                    corners[0].1.max(corners[1].1) as f32,
+                    corners[0].0.max(corners[1].0) as f32,
+                );
+                let _ = page.objects_mut().create_path_object_rect(
+                    r,
+                    None,
+                    None,
+                    Some(PdfColor::WHITE),
+                );
+            }
+            for (li, line) in lines.iter().enumerate() {
+                let baseline = rect[1] + size * 0.85 + li as f64 * size * 1.2;
+                let m = Matrix([1.0, 0.0, 0.0, -1.0, rect[0], baseline]).then(g.display_to_user);
+                let Ok(mut obj) = page.objects_mut().create_text_object(
+                    PdfPoints::ZERO,
+                    PdfPoints::ZERO,
+                    line,
+                    if edit.heading { bold } else { font },
+                    PdfPoints::new(size as f32),
+                ) else {
+                    continue;
+                };
+                let [a, b, c, d, e, f] = m.0.map(|v| v as f32);
+                let _ = obj.transform(a, b, c, d, e, f);
+            }
+        }
+        page.regenerate_content()
+            .map_err(|e| Error::Internal(e.to_string()))?;
+    }
+    doc.save_to_file(dest)
+        .map_err(|e| Error::Internal(e.to_string()))?;
+    Ok(overlaid)
+}
+
+/// Remplacer du texte : applique des propositions validées par
+/// l'utilisateur (assistant IA) à leurs blocs. Entièrement local.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct RewriteOptions {
+    pub edits: Vec<BlockEdit>,
+}
+
+pub struct Rewrite;
+
+impl Tool for Rewrite {
+    type Options = RewriteOptions;
+
+    fn meta(&self) -> ToolMeta {
+        ToolMeta {
+            id: "rewrite",
+            category: Category::Edit,
+            input_mode: InputMode::PerFile,
+            accepts: &["pdf"],
+            default_suffix: "_revu",
+            path_options: &[],
+        }
+    }
+
+    fn validate(&self, o: &RewriteOptions) -> Result<()> {
+        if o.edits.is_empty() || o.edits.len() > 5_000 {
+            return Err(Error::InvalidOptions("aucun bloc à remplacer".into()));
+        }
+        if o.edits.iter().any(|e| {
+            e.page == 0
+                || e.text.chars().count() > 20_000
+                || e.rect.iter().any(|v| !v.is_finite())
+                || e.rect[2] <= e.rect[0]
+                || e.rect[3] <= e.rect[1]
+        }) {
+            return Err(Error::InvalidOptions("bloc invalide".into()));
+        }
+        Ok(())
+    }
+
+    fn run(
+        &self,
+        inputs: &[InputFile],
+        o: &RewriteOptions,
+        ctx: &RunContext<'_>,
+    ) -> Result<Vec<Produced>> {
+        let mut out = Vec::new();
+        for input in inputs {
+            ctx.cancel.check()?;
+            let path = ctx.scratch.join(format!("{}.pdf", uuid::Uuid::new_v4()));
+            let overlaid = write_edits(input, &o.edits, &path)?;
+            let warnings = if overlaid {
+                vec!["translation_overlaid".to_owned()]
+            } else {
+                vec![]
+            };
             out.push(Produced {
                 path,
                 file_name: format!("{}.pdf", stem(&input.path)),

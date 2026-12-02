@@ -257,6 +257,45 @@ export interface Prefs {
   auto_update: boolean;
 }
 
+export type AiProviderId = "anthropic" | "gemini" | "openai" | "qwen" | "mistral" | "deepseek" | "custom";
+
+export interface AiProvider {
+  id: AiProviderId;
+  name: string;
+  enabled: boolean;
+  has_key: boolean;
+  model: string;
+  base_url: string | null;
+  host: string;
+}
+
+export type AiTask = "improve" | "correct" | "rewrite" | "draft" | "summarize" | "translate";
+
+export interface AiRequest {
+  provider: AiProviderId;
+  task: AiTask;
+  instructions: string;
+  language: string;
+  text: string;
+}
+
+export interface AiPreview {
+  provider: string;
+  host: string;
+  model: string;
+  system: string;
+  user: string;
+  characters: number;
+}
+
+export interface TextBlock {
+  page: number;
+  rect: [number, number, number, number];
+  size: number;
+  heading: boolean;
+  text: string;
+}
+
 export function isErrorPayload(e: unknown): e is ErrorPayload {
   return typeof e === "object" && e !== null && "code" in e && "message" in e;
 }
@@ -306,6 +345,16 @@ export const bridge = {
   llmModels: () => invoke<{ name: string; size: number }[]>("llm_models", { port: null }),
   updateCheck: () => invoke<{ version: string; notes: string | null } | null>("update_check"),
   updateInstall: () => invoke<null>("update_install"),
+  aiProviders: () => invoke<AiProvider[]>("ai_providers"),
+  aiConfigure: (id: AiProviderId, config: { enabled: boolean; model: string; base_url: string | null }) => invoke<null>("ai_configure", { id, config }),
+  aiSetKey: (id: AiProviderId, key: string) => invoke<null>("ai_set_key", { id, key }),
+  aiForgetKey: (id: AiProviderId) => invoke<null>("ai_forget_key", { id }),
+  aiModels: (id: AiProviderId) => invoke<string[]>("ai_models", { id }),
+  aiPreview: (request: AiRequest) => invoke<AiPreview>("ai_preview", { request }),
+  aiRun: (request: AiRequest) => invoke<string>("ai_run", { request }),
+  aiRunLocal: (model: string, request: Omit<AiRequest, "provider"> & { provider: AiProviderId }) => invoke<string>("ai_run_local", { model, request }),
+  pageBlocks: (input: InputFile) => invoke<TextBlock[]>("page_blocks", { input }),
+  saveText: (path: string, text: string) => invoke<null>("save_text", { path, text }),
   prefsGet: () => invoke<Prefs>("prefs_get"),
   prefsSet: (prefs: Prefs) => invoke<Prefs>("prefs_set", { prefs }),
   launchRequest: () => invoke<OpenRequest | null>("launch_request"),

@@ -141,6 +141,10 @@
     "translate": {
       "name": "Traduction",
       "description": "Avec un modèle local, mise en page conservée."
+    },
+    "assistant": {
+      "name": "Assistant IA",
+      "description": "Améliorer, corriger, rédiger, traduire : modèle local ou service en ligne."
     }
   },
   "errors": {
@@ -932,5 +936,59 @@
     "principle": "Tout le traitement a lieu sur cet ordinateur : aucun fichier n'est envoyé, aucun compte, aucune télémétrie. Le réseau n'est utilisé que sur votre demande (HTML depuis une URL, mises à jour si vous les activez, réception depuis le téléphone sur le réseau local).",
     "licenses": "Composants et licences",
     "license_files": "Les textes complets des licences sont installés avec l'application (dossier « licenses »)."
+  },
+  "assistant": {
+    "no_pdf": "Aucun PDF : texte libre",
+    "open_pdf": "Ouvrir un PDF…",
+    "source": "Texte à traiter",
+    "free_placeholder": "Collez ou tapez un texte, ou ouvrez un PDF pour choisir des blocs.",
+    "pick_blocks": "Cochez les blocs à traiter ({{count}} choisi(s)).",
+    "heading": "titre",
+    "task": "Tâche",
+    "task_improve": "Améliorer",
+    "task_correct": "Corriger",
+    "task_rewrite": "Reformuler",
+    "task_draft": "Rédiger",
+    "task_summarize": "Résumer",
+    "task_translate": "Traduire",
+    "instructions_improve": "Consignes facultatives (ton, public…)",
+    "instructions_correct": "Consignes facultatives",
+    "instructions_rewrite": "Comment reformuler ? (plus court, plus formel…)",
+    "instructions_draft": "Que faut-il rédiger ? (ex. un courrier de relance à partir de ce contrat)",
+    "instructions_summarize": "Consignes facultatives (longueur, points à garder…)",
+    "instructions_translate": "Consignes facultatives (vouvoiement, terminologie…)",
+    "language": "Langue",
+    "model": "Modèle",
+    "local": "Sur cet ordinateur · {{model}}",
+    "prepare": "Vérifier puis envoyer…",
+    "run_local": "Lancer (sur cet ordinateur)",
+    "no_provider": "Aucun modèle disponible. Activez l'intelligence locale (Ollama) ou un service en ligne avec sa clé, dans les Préférences.",
+    "result": "Proposition",
+    "result_placeholder": "Le résultat s'affiche ici ; vous pouvez le modifier avant de l'utiliser.",
+    "copy": "Copier",
+    "save_txt": "Enregistrer en .txt…",
+    "apply": "Appliquer au PDF (copie)",
+    "mismatch": "{{got}} paragraphe(s) pour {{want}} bloc(s) : ajustez le texte pour en avoir un par bloc.",
+    "review_note": "Une IA peut se tromper : relisez avant d'utiliser. Le PDF d'origine n'est jamais modifié.",
+    "saved": "Texte enregistré : {{name}}",
+    "confirm_title": "Envoi à un service en ligne",
+    "confirm_body": "Le texte ci-dessous ({{count}} caractères) va être envoyé à {{provider}} ({{host}}), modèle {{model}}. Il quitte cet ordinateur et est soumis aux conditions de ce service.",
+    "system_prompt": "Consigne envoyée au modèle",
+    "cancel": "Annuler",
+    "send": "Envoyer à {{host}}"
+  },
+  "cloud": {
+    "open": "Services d'IA en ligne…",
+    "title": "Services d'IA en ligne",
+    "warning": "Exception au « 100 % local » : un service en ligne reçoit le texte que vous choisissez d'envoyer, après confirmation à chaque fois. Désactivé par défaut. Les clés d'API sont gardées dans le trousseau du système et ne sont jamais réaffichées.",
+    "base_url": "Adresse du service",
+    "key": "Clé d'API",
+    "key_placeholder": "Clé d'API",
+    "save_key": "Enregistrer la clé",
+    "key_saved": "Clé enregistrée dans le trousseau",
+    "forget_key": "Oublier la clé",
+    "model_placeholder": "Nom du modèle",
+    "load_models": "Charger les modèles",
+    "load_models_hint": "Interroge le service (connexion) pour lister les modèles disponibles."
   }
 }

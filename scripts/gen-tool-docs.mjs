@@ -44,6 +44,7 @@ const TEXT = {
   pdf_to_powerpoint: ["PDF → PowerPoint", "Une diapositive par page, texte modifiable à son emplacement, images placées ; page sans texte en image de fond.", "Dessins vectoriels non repris ; tableaux en texte tabulé."],
   pdf_to_excel: ["PDF → Excel", "Une feuille par tableau détecté (avec ou sans bordures), nombres et pourcentages reconnus (formats français et anglais).", "Sans tableau détecté : le texte ligne à ligne, une feuille par page."],
   summarize: ["Résumer", "Résumé court, détaillé ou points clés, par un modèle installé sur cet ordinateur (Ollama). Désactivé par défaut (Préférences).", "Le modèle peut se tromper : relisez. Les longs documents sont résumés par morceaux."],
+  rewrite: ["Remplacer du texte", "Remplace le texte de blocs choisis par un nouveau texte, à sa place (taille ajustée). Utilisé par l'Assistant IA pour appliquer une proposition validée ; entièrement local.", "Comme la traduction : mise en page approchée, texte imbriqué recouvert d'un fond blanc."],
   translate: ["Traduire", "Traduit chaque bloc de texte et le réécrit à sa place (taille ajustée), avec un modèle local (Ollama). Désactivé par défaut.", "Tableaux et texte des images non traduits ; mise en page approchée ; traduction automatique à relire."],
 };
 
@@ -92,5 +93,19 @@ Convertit une page web (URL, réseau utilisé seulement au clic sur Convertir) o
 Le rendu dépend de la WebView du système (WebKit sous macOS et Linux, WebView2 sous Windows). Les pages qui exigent une connexion ou du JavaScript lourd peuvent être incomplètes.
 `);
 index.push("- [HTML → PDF](html_to_pdf.md) — Convertit une page web ou un fichier HTML local.");
+writeFileSync(join(dir, "assistant.md"), `# Assistant IA
+
+Améliorer, corriger, reformuler, rédiger, résumer ou traduire le texte de blocs choisis dans un PDF (ou un texte libre), avec le modèle local (Ollama) ou un service en ligne : Anthropic (Claude), Google (Gemini), OpenAI (ChatGPT), Alibaba (Qwen), Mistral, DeepSeek, ou tout service compatible OpenAI.
+
+- Disponible dans l'application seulement.
+- Services en ligne désactivés par défaut, activés un par un (Préférences → Services d'IA en ligne) avec votre clé d'API, gardée dans le trousseau du système.
+- Avant chaque envoi en ligne : domaine, modèle et texte exact affichés, envoi sur confirmation.
+- Le résultat est une proposition : copier, enregistrer en .txt, ou appliquer à une copie du PDF (un paragraphe par bloc).
+
+## Limites
+
+Le texte envoyé à un service en ligne quitte l'ordinateur et suit les conditions de ce service. Une IA peut se tromper : relisez. L'application au PDF suit les limites de « Remplacer du texte ».
+`);
+index.push("- [Assistant IA](assistant.md) — Améliorer, corriger, rédiger, traduire avec un modèle local ou un service en ligne.");
 writeFileSync(join(dir, "README.md"), `${index.join("\n")}\n`);
 console.log(`${tools.length} pages écrites dans docs/outils/`);

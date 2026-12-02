@@ -2,6 +2,7 @@
 //! `sign-vault`. Aucune logique PDF ici.
 
 mod certs;
+mod cloud_ai;
 mod commands;
 mod grants;
 mod html;
@@ -93,6 +94,7 @@ pub fn run() {
             app.manage(vault);
             app.manage(workflows::WorkflowStore::new(&data));
             app.manage(Arc::new(mobile::MobileState::default()));
+            app.manage(cloud_ai::CloudAi::new(&data));
             app.manage(Arc::new(launch::LaunchState::default()));
             // Fichiers passés au premier lancement (Windows, Linux).
             let args: Vec<String> = std::env::args().collect();
@@ -155,6 +157,16 @@ pub fn run() {
             html::html_to_pdf,
             commands::ocr_languages,
             launch::launch_request,
+            cloud_ai::ai_providers,
+            cloud_ai::ai_configure,
+            cloud_ai::ai_set_key,
+            cloud_ai::ai_forget_key,
+            cloud_ai::ai_preview,
+            cloud_ai::ai_run,
+            cloud_ai::ai_models,
+            cloud_ai::ai_run_local,
+            commands::page_blocks,
+            commands::save_text,
             prefs::prefs_get,
             updates::update_check,
             updates::update_install,

@@ -228,6 +228,64 @@ pub async fn llm_models(
     blocking(move || pdf_core::llm::models(port)).await
 }
 
+/// Bloc de texte d'une page (assistant IA) : texte, cadre et nature.
+#[derive(Debug, Clone, Serialize)]
+pub struct TextBlock {
+    pub page: u32,
+    pub rect: [f64; 4],
+    pub size: f64,
+    pub heading: bool,
+    pub text: String,
+}
+
+#[tauri::command]
+pub async fn page_blocks(
+    grants: State<'_, Arc<Grants>>,
+    input: InputFile,
+) -> CmdResult<Vec<TextBlock>> {
+    let input = checked_input(&grants, input)?;
+    blocking(move || {
+        let pages = pdf_core::layout::analyze(&input, false)?;
+        let mut out = Vec::new();
+        for p in pages {
+            for (b, f) in p.blocks.iter().zip(&p.frames) {
+                let (text, heading) = match b {
+                    pdf_core::layout::Block::Heading { text, .. } => (text.clone(), true),
+                    pdf_core::layout::Block::Paragraph { spans }
+                    | pdf_core::layout::Block::ListItem { spans, .. } => {
+                        (spans.iter().map(|s| s.text.as_str()).collect(), false)
+                    }
+                    _ => continue,
+                };
+                if !text.trim().is_empty() {
+                    out.push(TextBlock {
+                        page: p.number,
+                        rect: f.rect,
+                        size: f.size,
+                        heading,
+                        text,
+                    });
+                }
+            }
+        }
+        Ok(out)
+    })
+    .await
+}
+
+/// Enregistre un texte (résultat de l'assistant) à l'emplacement choisi
+/// dans le dialogue d'enregistrement.
+#[tauri::command]
+pub fn save_text(grants: State<'_, Arc<Grants>>, path: PathBuf, text: String) -> CmdResult<()> {
+    let parent = path
+        .parent()
+        .ok_or_else(|| CmdError::from(Error::InvalidOptions("dossier invalide".into())))?;
+    let dest = grants
+        .check(parent)?
+        .join(path.file_name().unwrap_or_default());
+    std::fs::write(&dest, text).map_err(|e| CmdError::from(Error::io(&dest, e)))
+}
+
 /// Champs de formulaire d'un PDF.
 #[tauri::command]
 pub async fn list_form_fields(

@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { bridge, isErrorPayload, type Prefs } from "@/lib/bridge";
 import { baseName, useUi } from "@/stores/ui";
 
+import { AiProvidersDialog } from "./AiProvidersDialog";
 import { Modal } from "./Modal";
 
 export function PrefsDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -12,6 +13,7 @@ export function PrefsDialog({ open, onClose }: { open: boolean; onClose: () => v
   const prefs = useUi((s) => s.prefs);
   const setPrefs = useUi((s) => s.setPrefs);
   const [error, setError] = useState<string | null>(null);
+  const [cloudOpen, setCloudOpen] = useState(false);
   const [update, setUpdate] = useState<null | "checking" | "none" | "installing" | { version: string }>(null);
 
   const check = async () => {
@@ -76,6 +78,8 @@ export function PrefsDialog({ open, onClose }: { open: boolean; onClose: () => v
             <input type="checkbox" checked={prefs.intelligence} onChange={(e) => void save({ ...prefs, intelligence: e.target.checked })} className="mt-0.5 size-4" />
             <span>{t("prefs.intelligence_enable")}<span className="block text-xs text-muted">{t("prefs.intelligence_hint")}</span></span>
           </label>
+          <button type="button" onClick={() => { setCloudOpen(true); }} className="self-start text-accent-text hover:underline">{t("cloud.open")}</button>
+          <AiProvidersDialog open={cloudOpen} onClose={() => { setCloudOpen(false); }} />
         </section>
         <section className="flex flex-col gap-2">
           <h3 className="font-semibold">{t("prefs.updates")}</h3>

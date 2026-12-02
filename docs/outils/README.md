@@ -33,4 +33,6 @@ Une page par outil. Les options par défaut sont celles du code (`laboitepdf too
 - [PDF → Excel](pdf_to_excel.md) — Une feuille par tableau détecté (avec ou sans bordures), nombres et pourcentages reconnus (formats français et anglais)..
 - [Résumer](summarize.md) — Résumé court, détaillé ou points clés, par un modèle installé sur cet ordinateur (Ollama).
 - [Traduire](translate.md) — Traduit chaque bloc de texte et le réécrit à sa place (taille ajustée), avec un modèle local (Ollama).
+- [Remplacer du texte](rewrite.md) — Remplace le texte de blocs choisis par un nouveau texte, à sa place (taille ajustée).
 - [HTML → PDF](html_to_pdf.md) — Convertit une page web ou un fichier HTML local.
+- [Assistant IA](assistant.md) — Améliorer, corriger, rédiger, traduire avec un modèle local ou un service en ligne.
