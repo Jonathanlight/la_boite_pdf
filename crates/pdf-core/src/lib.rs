@@ -1,10 +1,13 @@
 //! Cœur PDF de La Boîte PDF : chaque outil est implémenté ici, sans
 //! dépendance à Tauri, et partagé par l'app et la CLI `laboitepdf`.
 
+pub mod assemble;
+pub mod content;
 pub mod document;
 pub mod error;
 pub mod geometry;
 pub mod jobs;
+pub mod metrics;
 pub mod output;
 #[cfg(feature = "pades")]
 pub mod pades;

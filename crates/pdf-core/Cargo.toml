@@ -23,6 +23,7 @@ tempfile.workspace = true
 zeroize.workspace = true
 tracing.workspace = true
 svgtypes = "0.16"
+zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 roxmltree = "0.21"
 
 # Signature par certificat (pile RustCrypto stable, der 0.7 ; voir

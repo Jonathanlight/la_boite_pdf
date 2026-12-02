@@ -5,12 +5,26 @@ use std::sync::Arc;
 
 use crate::tool::DynTool;
 
+pub mod common;
+pub mod crop;
+pub mod merge;
+pub mod organize;
+pub mod page_numbers;
 pub mod rotate;
 pub mod sign;
+pub mod split;
 
 /// Tous les outils disponibles.
 pub fn registry() -> Vec<Arc<dyn DynTool>> {
-    vec![Arc::new(rotate::Rotate), Arc::new(sign::Sign)]
+    vec![
+        Arc::new(rotate::Rotate),
+        Arc::new(sign::Sign),
+        Arc::new(merge::Merge),
+        Arc::new(split::Split),
+        Arc::new(organize::Organize),
+        Arc::new(page_numbers::PageNumbers),
+        Arc::new(crop::Crop),
+    ]
 }
 
 pub fn find(id: &str) -> Option<Arc<dyn DynTool>> {

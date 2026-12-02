@@ -66,6 +66,9 @@ struct ToolArgs {
     /// Suffixe des fichiers produits (par défaut : celui de l'outil).
     #[arg(long)]
     suffix: Option<String>,
+    /// Plusieurs fichiers produits par document : une archive ZIP.
+    #[arg(long)]
+    zip: bool,
     /// Lit le mot de passe des fichiers sur l'entrée standard.
     #[arg(long)]
     password_stdin: bool,
@@ -226,6 +229,7 @@ fn run_tool(args: Vec<String>, json: bool) -> Result<ExitCode, Error> {
             output: OutputSettings {
                 dir: parsed.output,
                 suffix: parsed.suffix,
+                zip: parsed.zip,
             },
         },
         sink,

@@ -51,13 +51,14 @@ export function Home() {
 
   const showFeatured = !query.trim() && category === "all";
 
-  const openForSigning = async () => {
+  const openIn = async (screen: "sign" | "organize") => {
     const [file] = await bridge.pickFiles(["pdf"], false);
     if (file) {
       addRecent(file);
-      go({ name: "sign", path: file });
+      go({ name: screen, path: file });
     }
   };
+  const openForSigning = () => openIn("sign");
 
   return (
     <main className="flex min-w-0 flex-1 flex-col gap-6 overflow-y-auto px-9 py-7">
@@ -128,6 +129,7 @@ export function Home() {
                   type="button"
                   onClick={() => {
                     if (tool.id === "sign") void openForSigning();
+                    else if (tool.id === "organize") void openIn("organize");
                     else go({ name: "tool", toolId: tool.id });
                   }}
                   className={`flex h-full min-h-24 w-full flex-col gap-2.5 rounded-xl border border-line bg-surface p-4 text-left transition-all hover:-translate-y-px hover:border-line-strong hover:shadow-card ${

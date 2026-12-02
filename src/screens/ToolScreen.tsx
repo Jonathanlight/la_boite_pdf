@@ -16,7 +16,7 @@ import { useJobs } from "@/stores/jobs";
 import { usePasswords } from "@/stores/passwords";
 import { baseName, useUi } from "@/stores/ui";
 import { CATALOG, isAvailable } from "@/tools/catalog";
-import { ROTATE_DEFAULTS, RotateOptions, type RotateOptionsValue } from "@/tools/rotate/RotateOptions";
+import { TOOL_UI } from "@/tools/registry";
 
 interface FileItem {
   path: string;
@@ -49,14 +49,19 @@ export function ToolScreen({ toolId }: { toolId: string }) {
   const { go, addRecent } = useUi();
   const addJob = useJobs((s) => s.add);
   const entry = CATALOG.find((x) => x.id === toolId);
-  const available = isAvailable(toolId);
+  const ui = TOOL_UI[toolId];
+  const available = isAvailable(toolId) && ui !== undefined;
   const accepts = ["pdf"];
 
   const [files, setFiles] = useState<FileItem[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
-  const [options, setOptions] = useState<RotateOptionsValue>(ROTATE_DEFAULTS);
+  const [options, setOptions] = useState<unknown>(ui?.defaults ?? {});
   const [outputDir, setOutputDir] = useState<string | null>(null);
-  const [suffix, setSuffix] = useState("_pivote");
+  const [suffix, setSuffix] = useState(ui?.suffix ?? "");
+  const [zip, setZip] = useState(false);
+  /** Rotation par fichier (fusion). */
+  const [rotations, setRotations] = useState<Record<string, number>>({});
+  const dragFrom = useRef<number | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   const known = useRef(new Set<string>());
@@ -95,12 +100,30 @@ export function ToolScreen({ toolId }: { toolId: string }) {
         const password = usePasswords.getState().get(f.path);
         return password !== undefined ? { path: f.path, password } : { path: f.path };
       });
-      const id = await bridge.submitJob(toolId, inputs, options, { dir: outputDir, suffix });
-      addJob(id, toolId, ready.map((f) => f.path), true);
+      const opts = ui?.combined && toolId === "merge"
+        ? { ...(options as object), rotations: ready.map((f) => rotations[f.path] ?? 0) }
+        : options;
+      const id = await bridge.submitJob(toolId, inputs, opts, { dir: outputDir, suffix, zip: ui?.multiOutput ? zip : false });
+      addJob(id, toolId, ready.map((f) => f.path), !ui?.combined);
     } catch (e) {
       setSubmitError(isErrorPayload(e) ? t(`errors.${e.code}`, { defaultValue: e.message }) : String(e));
     }
   };
+
+  const moveFile = (from: number, to: number) => {
+    setFiles((prev) => {
+      if (to < 0 || to >= prev.length || from === to) return prev;
+      const next = prev.slice();
+      const [moved] = next.splice(from, 1);
+      if (moved) next.splice(to, 0, moved);
+      return next;
+    });
+  };
+  const sortByName = () => {
+    setFiles((prev) => [...prev].sort((a, b) => baseName(a.path).localeCompare(baseName(b.path), undefined, { numeric: true })));
+  };
+  const minFiles = ui?.minFiles ?? 1;
+  const Options = ui?.Options;
 
   const remove = (path: string) => {
     forgetDocument(path);
@@ -147,7 +170,10 @@ export function ToolScreen({ toolId }: { toolId: string }) {
                 <div className="flex shrink-0 flex-col gap-2 border-b border-line px-6 pt-4 pb-3">
                   <div className="flex items-center">
                     <h2 className="text-sm font-semibold">{t("files.title", { count: files.length })}</h2>
-                    <button type="button" onClick={() => void choose()} className="ml-auto flex items-center gap-1 text-[13px] font-medium text-accent-text hover:underline">
+                    {files.length > 1 && (
+                      <button type="button" onClick={sortByName} className="ml-auto text-[13px] text-subtle hover:text-ink">{t("files.sort_name")}</button>
+                    )}
+                    <button type="button" onClick={() => void choose()} className={`${files.length > 1 ? "ml-4" : "ml-auto"} flex items-center gap-1 text-[13px] font-medium text-accent-text hover:underline`}>
                       <Icon d={ICONS.plus} size={14} />
                       {t("files.add_more")}
                     </button>
@@ -156,8 +182,18 @@ export function ToolScreen({ toolId }: { toolId: string }) {
                     </button>
                   </div>
                   <ul className={`flex gap-3 overflow-x-auto pb-1 ${hovering ? "rounded-xl outline-2 outline-dashed outline-accent" : ""}`}>
-                    {files.map((f) => (
-                      <li key={f.path} className="group relative shrink-0">
+                    {files.map((f, index) => (
+                      <li
+                        key={f.path}
+                        draggable
+                        onDragStart={() => { dragFrom.current = index; }}
+                        onDragOver={(e) => { e.preventDefault(); }}
+                        onDrop={() => {
+                          if (dragFrom.current !== null) moveFile(dragFrom.current, index);
+                          dragFrom.current = null;
+                        }}
+                        className="group relative shrink-0"
+                      >
                         <button
                           type="button"
                           aria-pressed={selectedItem?.path === f.path}
@@ -167,8 +203,11 @@ export function ToolScreen({ toolId }: { toolId: string }) {
                             selectedItem?.path === f.path ? "border-accent bg-accent-soft" : "border-transparent hover:bg-sunken"
                           }`}
                         >
+                          {ui.combined && <span className="absolute top-1 left-2 rounded bg-surface px-1.5 text-[11px] font-semibold text-muted shadow-card">{index + 1}</span>}
                           {f.info ? (
-                            <PageThumb path={f.path} page={1} width={72} />
+                            <span style={{ transform: `rotate(${rotations[f.path] ?? 0}deg)` }} className="transition-transform">
+                              <PageThumb path={f.path} page={1} width={72} />
+                            </span>
                           ) : (
                             <div className={`flex h-[102px] w-[72px] items-center justify-center rounded-[3px] ${f.error ? "bg-danger-soft text-danger" : "animate-pulse bg-sunken"}`}>
                               {f.error && <Icon d={f.skipped ? ICONS.lock : ICONS.alert} size={20} />}
@@ -185,6 +224,20 @@ export function ToolScreen({ toolId }: { toolId: string }) {
                                 : "…"}
                           </span>
                         </button>
+                        {ui.combined && (
+                          <div className="mt-1 flex justify-center gap-1 text-xs">
+                            <button type="button" aria-label={t("files.move_before")} disabled={index === 0} onClick={() => { moveFile(index, index - 1); }} className="rounded px-1.5 hover:bg-sunken disabled:opacity-30">←</button>
+                            <button
+                              type="button"
+                              aria-label={t("files.rotate_file")}
+                              onClick={() => { setRotations((r) => ({ ...r, [f.path]: ((r[f.path] ?? 0) + 90) % 360 })); }}
+                              className="rounded px-1.5 hover:bg-sunken"
+                            >
+                              ↻ {rotations[f.path] ?? 0}°
+                            </button>
+                            <button type="button" aria-label={t("files.move_after")} disabled={index === files.length - 1} onClick={() => { moveFile(index, index + 1); }} className="rounded px-1.5 hover:bg-sunken disabled:opacity-30">→</button>
+                          </div>
+                        )}
                         <button
                           type="button"
                           aria-label={t("files.remove", { name: baseName(f.path) })}
@@ -209,7 +262,7 @@ export function ToolScreen({ toolId }: { toolId: string }) {
           <aside aria-label={t("tool.options")} className="flex w-[320px] shrink-0 flex-col gap-6 overflow-y-auto border-l border-line bg-surface p-5">
             <div className="flex flex-col gap-4">
               <h2 className="text-sm font-semibold">{t("tool.options")}</h2>
-              {toolId === "rotate" && <RotateOptions value={options} onChange={setOptions} />}
+              {Options && <Options value={options} onChange={setOptions} files={ready.map((f) => f.path)} />}
             </div>
 
             <div className="flex flex-col gap-3 border-t border-line pt-5">
@@ -237,6 +290,12 @@ export function ToolScreen({ toolId }: { toolId: string }) {
                   className="h-8 min-w-0 flex-1 rounded-lg border border-line-strong bg-surface px-2.5 outline-none focus:border-accent"
                 />
               </label>
+              {ui.multiOutput && (
+                <label className="flex items-center gap-2 text-[13px]">
+                  <input type="checkbox" checked={zip} onChange={(e) => { setZip(e.target.checked); }} className="size-4" />
+                  {t("tool.zip")}
+                </label>
+              )}
               <p className="flex items-center gap-1.5 text-xs text-subtle">
                 <Icon d={ICONS.shield} size={13} className="text-success" />
                 {t("tool.never_overwrite")}
@@ -246,12 +305,13 @@ export function ToolScreen({ toolId }: { toolId: string }) {
             <div className="flex flex-col gap-2">
               <button
                 type="button"
-                disabled={ready.length === 0}
+                disabled={ready.length < minFiles}
                 onClick={() => void run()}
                 className="h-11 rounded-[10px] bg-accent text-sm font-semibold text-on-accent transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-40"
               >
                 {t("tool.run", { tool: t(`tools.${toolId}.name`), count: ready.length })}
               </button>
+              {ready.length > 0 && ready.length < minFiles && <p className="text-xs text-muted">{t("tool.min_files", { count: minFiles })}</p>}
               {submitError && <p role="alert" className="text-xs text-danger">{submitError}</p>}
             </div>
 

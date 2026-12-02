@@ -113,7 +113,7 @@ pub fn validate_placement(p: &Placement) -> Result<()> {
 
 /// Encodage WinAnsi (police standard Helvetica). Les caractères hors de
 /// ce jeu deviennent « ? ».
-fn win_ansi(text: &str) -> Vec<u8> {
+pub fn win_ansi(text: &str) -> Vec<u8> {
     text.chars()
         .map(|c| match c {
             '€' => 0x80,

@@ -13,6 +13,7 @@ export type Screen =
   | { name: "home" }
   | { name: "tool"; toolId: string }
   | { name: "sign"; path: string }
+  | { name: "organize"; path: string }
   | { name: "library" };
 
 export type ThemePref = "system" | "light" | "dark";

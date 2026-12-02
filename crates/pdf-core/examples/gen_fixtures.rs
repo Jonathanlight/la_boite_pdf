@@ -213,6 +213,9 @@ fn main() {
         .save(dir.join("contract.pdf"))
         .expect("contract.pdf");
 
+    let mut ten = build(&numbered(10, A4), None);
+    ten.save(dir.join("pages-10.pdf")).expect("pages-10.pdf");
+
     let mut big = build(&numbered(500, A4), None);
     big.save(dir.join("pages-500.pdf")).expect("pages-500.pdf");
 

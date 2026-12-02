@@ -36,6 +36,7 @@ aucune licence GPL ou AGPL.
 | uuid | 1 | MIT OR Apache-2.0 | identifiants de tâches et d'éléments | active |
 | tempfile | 3 | MIT OR Apache-2.0 | dossiers temporaires | active |
 | clap | 4.6 | MIT OR Apache-2.0 | CLI | active |
+| zip | 9 (deflate via zlib-rs) | MIT | sortie ZIP des fichiers multiples | active |
 | tracing / tracing-subscriber | 0.1 / 0.3 | MIT | journaux | active |
 | svgtypes | 0.16 | MIT OR Apache-2.0 | analyse des chemins et transforms SVG (signatures) | active (resvg) |
 | roxmltree | 0.21 | MIT OR Apache-2.0 | lecture XML du SVG, sans entités externes | active |
@@ -107,7 +108,6 @@ ultérieure, mais pas une compromission antérieure à ce relevé.
 | Dépendance | Licence | Jalon | Note |
 |---|---|---|---|
 | mozjpeg (crate) | IJG + BSD-3 + zlib | J4 | recodage JPEG ; vérifier la compilation croisée Windows/ARM |
-| zip | MIT | J3 | sortie ZIP |
 
 ## Problèmes connus des dépendances
 
@@ -125,3 +125,9 @@ ultérieure, mais pas une compromission antérieure à ce relevé.
 ## Version minimale de Rust
 
 `rust-version = "1.92"`, imposée par Tauri 2.13 (lopdf demande 1.88).
+- **lopdf 0.47** écrit une table xref invalide quand les identifiants
+  d'objets ont des trous (après `prune_objects`). `assemble` appelle
+  `renumber_objects()` juste après l'élagage, et qpdf --check passe sur les
+  sorties (testé).
+- **Métriques des polices standard** : `crates/pdf-core/src/metrics.rs` est
+  généré depuis les tables Adobe Core14 reprises par pdf.js (Apache-2.0).
