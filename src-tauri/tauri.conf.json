@@ -70,6 +70,10 @@
       "nsis": {
         "installerHooks": "packaging/windows/hooks.nsh"
       }
+    },
+    "macOS": {
+      "entitlements": "packaging/macos/entitlements.plist",
+      "minimumSystemVersion": "11.0"
     }
   }
 }

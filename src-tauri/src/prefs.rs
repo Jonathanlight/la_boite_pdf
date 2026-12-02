@@ -21,6 +21,9 @@ pub struct Prefs {
     pub language: Option<String>,
     /// Outils d'intelligence locale (Ollama) : désactivés par défaut.
     pub intelligence: bool,
+    /// Rechercher les mises à jour au démarrage : désactivé par défaut
+    /// (aucune connexion sans action de l'utilisateur).
+    pub auto_update: bool,
 }
 
 pub struct PrefsState {

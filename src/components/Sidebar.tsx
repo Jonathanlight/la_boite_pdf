@@ -5,6 +5,7 @@ import { CATALOG, CATEGORY_ORDER } from "@/tools/catalog";
 import { baseName, useUi, type ThemePref } from "@/stores/ui";
 
 import { Icon, ICONS } from "./Icon";
+import { AboutDialog } from "./AboutDialog";
 import { PrefsDialog } from "./PrefsDialog";
 import { Logo } from "./Logo";
 
@@ -18,6 +19,7 @@ export function Sidebar() {
   const { t } = useTranslation();
   const { category, setCategory, screen, recents, go, addRecent, theme, setTheme } = useUi();
   const [prefsOpen, setPrefsOpen] = useState(false);
+  const [aboutOpen, setAboutOpen] = useState(false);
 
   const counts = Object.fromEntries(
     CATEGORY_ORDER.map((c) => [
@@ -115,6 +117,7 @@ export function Sidebar() {
           {t("prefs.title")}
         </button>
         <PrefsDialog open={prefsOpen} onClose={() => { setPrefsOpen(false); }} />
+        <AboutDialog open={aboutOpen} onClose={() => { setAboutOpen(false); }} />
         <div role="radiogroup" aria-label={t("nav.theme")} className="flex gap-1 rounded-lg bg-sunken p-1">
           {THEMES.map(({ value, icon }) => (
             <button
@@ -141,6 +144,7 @@ export function Sidebar() {
             {t("home.local_title")}
           </div>
           <p className="text-xs leading-snug text-muted">{t("home.local_body")}</p>
+          <button type="button" onClick={() => { setAboutOpen(true); }} className="self-start text-xs font-medium text-accent-text hover:underline">{t("about.title")}</button>
         </div>
       </div>
     </nav>

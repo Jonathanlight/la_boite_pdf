@@ -10,6 +10,7 @@ mod mobile;
 mod prefs;
 mod sidecars;
 mod state;
+mod updates;
 mod vault;
 mod workflows;
 
@@ -29,7 +30,21 @@ pub fn run() {
         )
         .init();
 
-    let app = tauri::Builder::default()
+    let context = tauri::generate_context!();
+    // Mises à jour : seulement pour les paquets publiés avec une clé.
+    let with_updater = context
+        .config()
+        .plugins
+        .0
+        .get("updater")
+        .and_then(|u| u.get("pubkey"))
+        .and_then(|k| k.as_str())
+        .is_some_and(|k| !k.is_empty());
+    let mut builder = tauri::Builder::default();
+    if with_updater {
+        builder = builder.plugin(tauri_plugin_updater::Builder::new().build());
+    }
+    let app = builder
         // En premier : une seconde instance transmet ses fichiers puis quitte.
         .plugin(tauri_plugin_single_instance::init(|app, args, cwd| {
             let req = launch::parse(&args, Some(std::path::Path::new(&cwd)));
@@ -49,14 +64,15 @@ pub fn run() {
                 }
             }
             let state = AppState::new(&cache, resources.as_deref())?;
-            // qpdf : composant embarqué, ou installé sur le système.
-            if let Some(q) = state
-                .sidecars
-                .iter()
-                .find(|s| s.id == "qpdf")
-                .and_then(|s| s.path.clone())
-            {
-                pdf_core::qpdf::set_path(q);
+            // Composants trouvés (embarqués de préférence) : transmis au cœur.
+            for s in &state.sidecars {
+                let Some(path) = s.path.clone() else { continue };
+                match s.id {
+                    "qpdf" => pdf_core::qpdf::set_path(path),
+                    "libreoffice" => pdf_core::sidecar::LIBREOFFICE.set_path(path),
+                    "tesseract" => pdf_core::sidecar::TESSERACT.set_path(path),
+                    _ => {}
+                }
             }
             for s in &state.sidecars {
                 tracing::info!(
@@ -68,7 +84,9 @@ pub fn run() {
             }
             app.manage(state);
             let grants = Arc::new(Grants::new(&data));
-            app.manage(prefs::PrefsState::load(&data, &grants));
+            let prefs = prefs::PrefsState::load(&data, &grants);
+            updates::check_on_startup(app.handle(), &prefs);
+            app.manage(prefs);
             app.manage(grants);
             let vault = VaultState::new(&data);
             VaultState::spawn_auto_lock(Arc::clone(&vault), app.handle().clone());
@@ -138,6 +156,8 @@ pub fn run() {
             commands::ocr_languages,
             launch::launch_request,
             prefs::prefs_get,
+            updates::update_check,
+            updates::update_install,
             commands::llm_models,
             prefs::prefs_set,
             mobile::mobile_start,
@@ -152,7 +172,7 @@ pub fn run() {
             workflows::workflow_watch_stop,
             workflows::workflow_watching,
         ])
-        .build(tauri::generate_context!());
+        .build(context);
 
     let app = match app {
         Ok(app) => app,

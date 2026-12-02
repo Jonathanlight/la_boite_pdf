@@ -1,0 +1,11 @@
+{
+  "$comment": "Fusionnée par la CI de publication (tauri build --config). Les ressources sont préparées par scripts/package-sidecars.*. Sous macOS, LibreOffice.app est insérée après coup (liens symboliques et signature conservés).",
+  "bundle": {
+    "resources": {
+      "resources/pdfium/*": "pdfium/",
+      "resources/licenses/*": "licenses/",
+      "resources/sidecars/qpdf/**/*": "sidecars/qpdf/",
+      "resources/sidecars/tesseract/**/*": "sidecars/tesseract/"
+    }
+  }
+}

@@ -898,10 +898,17 @@
     "reset_output": "Next to the original",
     "language": "Language",
     "language_system": "System language",
-    "updates_note": "Automatic updates (can be turned off) will come with signed installers. The app never connects to the Internet on its own.",
+    "updates_note": "Off by default: without this option the app never connects to the Internet on its own. Updates are signed and verified before installation.",
     "intelligence": "Local intelligence",
     "intelligence_enable": "Enable summary and translation with a local model (Ollama)",
-    "intelligence_hint": "Off by default. Only a model installed on this computer is used (127.0.0.1): no document leaves for the Internet."
+    "intelligence_hint": "Off by default. Only a model installed on this computer is used (127.0.0.1): no document leaves for the Internet.",
+    "updates": "Updates",
+    "auto_update": "Check for updates at startup",
+    "check_now": "Check now",
+    "install": "Install version {{version}} and restart",
+    "up_to_date": "The application is up to date.",
+    "installing": "Downloading and installing…",
+    "update_unavailable": "Updates are not available for this build (development or unsigned build)."
   },
   "ai": {
     "model": "Local model",
@@ -918,5 +925,12 @@
     "summary_note": "The summary is produced by the model installed on this computer; it may contain mistakes. Long documents are summarized in parts.",
     "target": "Translate into",
     "translate_note": "Each block's text is replaced by its translation, in place. The layout is approximate (text size adjusted); tables and text in images are not translated. A machine translation must be proofread."
+  },
+  "about": {
+    "title": "About",
+    "version": "Version {{version}}",
+    "principle": "All processing happens on this computer: no file is uploaded, no account, no telemetry. The network is only used when you ask (HTML from a URL, updates if you enable them, receiving from your phone on the local network).",
+    "licenses": "Components and licenses",
+    "license_files": "Full license texts are installed with the application (“licenses” folder)."
   }
 }

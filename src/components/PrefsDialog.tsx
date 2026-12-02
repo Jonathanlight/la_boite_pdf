@@ -12,6 +12,29 @@ export function PrefsDialog({ open, onClose }: { open: boolean; onClose: () => v
   const prefs = useUi((s) => s.prefs);
   const setPrefs = useUi((s) => s.setPrefs);
   const [error, setError] = useState<string | null>(null);
+  const [update, setUpdate] = useState<null | "checking" | "none" | "installing" | { version: string }>(null);
+
+  const check = async () => {
+    setError(null);
+    setUpdate("checking");
+    try {
+      const found = await bridge.updateCheck();
+      setUpdate(found ? { version: found.version } : "none");
+    } catch (e) {
+      setUpdate(null);
+      setError(isErrorPayload(e) ? (e.code === "update_unavailable" ? t("prefs.update_unavailable") : e.message) : String(e));
+    }
+  };
+
+  const install = async () => {
+    setUpdate("installing");
+    try {
+      await bridge.updateInstall();
+    } catch (e) {
+      setUpdate(null);
+      setError(isErrorPayload(e) ? e.message : String(e));
+    }
+  };
 
   const save = async (next: Prefs) => {
     try {
@@ -54,7 +77,21 @@ export function PrefsDialog({ open, onClose }: { open: boolean; onClose: () => v
             <span>{t("prefs.intelligence_enable")}<span className="block text-xs text-muted">{t("prefs.intelligence_hint")}</span></span>
           </label>
         </section>
-        <p className="rounded-lg bg-sunken p-3 text-xs text-muted">{t("prefs.updates_note")}</p>
+        <section className="flex flex-col gap-2">
+          <h3 className="font-semibold">{t("prefs.updates")}</h3>
+          <label className="flex items-start gap-2">
+            <input type="checkbox" checked={prefs.auto_update} onChange={(e) => void save({ ...prefs, auto_update: e.target.checked })} className="mt-0.5 size-4" />
+            <span>{t("prefs.auto_update")}<span className="block text-xs text-muted">{t("prefs.updates_note")}</span></span>
+          </label>
+          <div className="flex items-center gap-2">
+            <button type="button" disabled={update === "checking" || update === "installing"} onClick={() => void check()} className="h-9 rounded-lg border border-line-strong px-3 hover:bg-sunken disabled:opacity-40">{t("prefs.check_now")}</button>
+            {typeof update === "object" && update && (
+              <button type="button" onClick={() => void install()} className="h-9 rounded-lg bg-accent px-3 font-semibold text-on-accent">{t("prefs.install", { version: update.version })}</button>
+            )}
+          </div>
+          {update === "none" && <p className="text-xs text-success">{t("prefs.up_to_date")}</p>}
+          {update === "installing" && <p className="text-xs text-muted">{t("prefs.installing")}</p>}
+        </section>
         {error && <p role="alert" className="text-danger">{error}</p>}
       </div>
     </Modal>

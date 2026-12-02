@@ -38,6 +38,7 @@ aucune licence GPL ou AGPL.
 | clap | 4.6 | MIT OR Apache-2.0 | CLI | active |
 | zip | 9 (deflate via zlib-rs) | MIT | sortie ZIP des fichiers multiples | active |
 | qrcodegen | 1.8 | MIT | QR code du mode « depuis le mobile » | stable (implémentation de référence de Nayuki) |
+| tauri-plugin-updater | 2.14 | MIT OR Apache-2.0 | mises à jour signées, désactivées par défaut | officiel Tauri |
 | tauri-plugin-single-instance | 2.5 | MIT OR Apache-2.0 | instance unique, fichiers transmis par « Ouvrir avec » | officiel Tauri |
 | url | 2 | MIT OR Apache-2.0 | validation des adresses (HTML → PDF) | active |
 | objc2, objc2-foundation, objc2-web-kit, block2 (macOS) | 0.6 / 0.3 / 0.3 / 0.6 | MIT | WKWebView.createPDF | déjà utilisés par Tauri (wry) |
@@ -85,9 +86,9 @@ Choix écartés :
 | Composant | Version | Licence | Source | Usage |
 |---|---|---|---|---|
 | PDFium | chromium/8125 | BSD-3-Clause (+ tiers Apache-2.0, voir `vendor/pdfium/*/licenses`) | [bblanchon/pdfium-binaries](https://github.com/bblanchon/pdfium-binaries) (scripts MIT), empreintes SHA-256 épinglées dans `scripts/fetch-pdfium.sh` | rendu, texte, tests visuels |
-| qpdf | 12.x | Apache-2.0 | paquets officiels | chiffrement, réparation, linéarisation (J4) ; `qpdf --check` dans les tests |
-| Tesseract + tessdata fra/eng | 5.x | Apache-2.0 | à empaqueter au J5 | OCR |
-| LibreOffice | 25.x | MPL-2.0 | à empaqueter au J5 (processus séparé, non modifié) | Office → PDF |
+| qpdf | 12.4.2 | Apache-2.0 | binaires officiels GitHub (empreintes publiées) | chiffrement, réparation, linéarisation (J4) ; `qpdf --check` dans les tests |
+| Tesseract + tessdata_fast eng/fra/osd | 5.4 ; tessdata au commit 8741641 | Apache-2.0 | Windows : UB Mannheim ; macOS : Homebrew rendu autonome ; Linux : paquets de la distribution | OCR |
+| LibreOffice | 26.2.7 (branche « still ») | MPL-2.0 | images officielles (dmg, msi, deb), empreintes publiées ; processus séparé, non modifié | Office → PDF |
 
 | Polices Liberation (Sans, Serif, Mono ; 12 styles) | 2.1.5 | SIL OFL 1.1 (`crates/pdf-core/assets/fonts/LICENSE-Liberation.txt`) | [liberationfonts/liberation-fonts](https://github.com/liberationfonts/liberation-fonts), archive SHA-256 `7191c669…f25d0` | incorporées dans les PDF/A à la place de Helvetica, Times, Courier et apparentées (métriques compatibles) ; ~4,4 Mo dans le binaire. L'OFL autorise l'incorporation dans des documents. |
 | veraPDF (CI seulement) | 1.30.3, image Docker `verapdf/cli` | GPL-3.0+ / MPL-2.0 | [veraPDF](https://verapdf.org) | validation des sorties PDF/A en CI ; ni embarqué ni distribué |

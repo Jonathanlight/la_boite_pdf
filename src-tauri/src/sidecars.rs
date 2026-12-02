@@ -82,6 +82,22 @@ fn well_known(id: &str) -> Vec<PathBuf> {
     }
 }
 
+/// Emplacements d'un composant embarqué dans `resources/sidecars/` (voir
+/// `scripts/fetch-sidecars.*`).
+fn bundled_candidates(root: &Path, spec: &Spec) -> Vec<PathBuf> {
+    let exe = exe_name(spec.exe);
+    let dir = root.join(spec.id);
+    let mut c = vec![
+        dir.join(&exe),
+        dir.join("bin").join(&exe),
+        dir.join("program").join(&exe),
+    ];
+    if spec.id == "libreoffice" {
+        c.push(root.join("LibreOffice.app/Contents/MacOS/soffice"));
+    }
+    c
+}
+
 fn version_of(path: &Path, arg: &str) -> Option<String> {
     let out = Command::new(path).arg(arg).output().ok()?;
     let text = String::from_utf8_lossy(if out.stdout.is_empty() {
@@ -97,9 +113,11 @@ pub fn detect(resource_dir: Option<&Path>) -> Vec<SidecarStatus> {
     SPECS
         .iter()
         .map(|spec| {
-            let bundled = resource_dir
-                .map(|r| r.join("sidecars").join(spec.id).join(exe_name(spec.exe)))
-                .filter(|p| p.is_file());
+            let bundled = resource_dir.and_then(|r| {
+                bundled_candidates(&r.join("sidecars"), spec)
+                    .into_iter()
+                    .find(|p| p.is_file())
+            });
             let found = bundled.clone().or_else(|| {
                 in_path(spec.exe).or_else(|| well_known(spec.id).into_iter().find(|p| p.is_file()))
             });
