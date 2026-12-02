@@ -94,7 +94,13 @@ fn password_is_read_from_stdin_and_never_echoed() {
     assert!(produced.exists());
     // La protection d'origine est conservée par défaut.
     if Command::new("qpdf").arg("--version").output().is_ok() {
-        assert!(!Command::new("qpdf").arg("--check").arg(&produced).output().unwrap().status.success());
+        assert!(!Command::new("qpdf")
+            .arg("--check")
+            .arg(&produced)
+            .output()
+            .unwrap()
+            .status
+            .success());
     }
     qpdf_check_with(&produced, Some("secret"));
 }
