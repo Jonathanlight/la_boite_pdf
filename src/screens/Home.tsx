@@ -145,6 +145,7 @@ export function Home() {
                     else if (tool.id === "html_to_pdf") go({ name: "html" });
                     else if (tool.id === "compare") void openCompare();
                     else if (tool.id === "workflows") go({ name: "workflows" });
+                    else if (tool.id === "scan") go({ name: "scan" });
                     else go({ name: "tool", toolId: tool.id });
                   }}
                   className={`flex h-full min-h-24 w-full flex-col gap-2.5 rounded-xl border border-line bg-surface p-4 text-left transition-all hover:-translate-y-px hover:border-line-strong hover:shadow-card ${

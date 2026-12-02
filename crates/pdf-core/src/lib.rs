@@ -17,6 +17,7 @@ pub mod paginate;
 pub mod pdfa;
 pub mod progress;
 pub mod qpdf;
+pub mod scan;
 pub mod secret;
 pub mod sidecar;
 pub mod svg;

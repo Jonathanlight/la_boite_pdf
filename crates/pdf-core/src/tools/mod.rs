@@ -28,6 +28,7 @@ pub mod protect;
 pub mod redact;
 pub mod repair;
 pub mod rotate;
+pub mod scan;
 pub mod sign;
 pub mod split;
 pub mod watermark;
@@ -54,6 +55,7 @@ pub fn registry() -> Vec<Arc<dyn DynTool>> {
         Arc::new(office::POWERPOINT),
         Arc::new(office::EXCEL),
         Arc::new(pdfa::Pdfa),
+        Arc::new(scan::Scan),
         Arc::new(crate::workflow::Workflow),
         #[cfg(feature = "pdfium")]
         Arc::new(ocr::Ocr),

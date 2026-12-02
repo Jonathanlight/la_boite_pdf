@@ -20,7 +20,8 @@ export type Screen =
   | { name: "compare"; oldPath: string; newPath: string }
   | { name: "library" }
   | { name: "html" }
-  | { name: "workflows" };
+  | { name: "workflows" }
+  | { name: "scan" };
 
 export type ThemePref = "system" | "light" | "dark";
 

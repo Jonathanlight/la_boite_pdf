@@ -5,6 +5,7 @@ mod certs;
 mod commands;
 mod grants;
 mod html;
+mod mobile;
 mod sidecars;
 mod state;
 mod vault;
@@ -64,6 +65,7 @@ pub fn run() {
             VaultState::spawn_auto_lock(Arc::clone(&vault), app.handle().clone());
             app.manage(vault);
             app.manage(workflows::WorkflowStore::new(&data));
+            app.manage(Arc::new(mobile::MobileState::default()));
             #[cfg(debug_assertions)]
             html::selftest(app.handle());
             Ok(())
@@ -120,6 +122,9 @@ pub fn run() {
             certs::verify_signatures,
             html::html_to_pdf,
             commands::ocr_languages,
+            mobile::mobile_start,
+            mobile::mobile_stop,
+            commands::scan_preview,
             workflows::workflow_list,
             workflows::workflow_save,
             workflows::workflow_delete,

@@ -48,7 +48,7 @@
     },
     "scan": {
       "name": "Numériser",
-      "description": "Depuis un scanner ou votre téléphone."
+      "description": "Photos ou téléphone : pages recadrées, redressées, nettoyées."
     },
     "compress": {
       "name": "Compresser",
@@ -324,7 +324,8 @@
     "ink_blue": "Bleu",
     "ink_custom": "Couleur personnalisée",
     "favorite": "Favori",
-    "add_to_library": "Ajouter à la bibliothèque"
+    "add_to_library": "Ajouter à la bibliothèque",
+    "import_mobile": "ou photographier la signature avec le téléphone"
   },
   "vault": {
     "title": "Mes signatures",
@@ -856,5 +857,29 @@
     "corner_bottom_left": "En bas à gauche",
     "corner_top_right": "En haut à droite",
     "sign_note": "Le flux garde seulement une référence à la signature : la bibliothèque doit être déverrouillée au lancement. Pas de dossier surveillé pour un flux qui signe."
+  },
+  "scan": {
+    "import": "Importer des images…",
+    "from_mobile": "Depuis le téléphone",
+    "create": "Créer le PDF ({{count}} p.)",
+    "pages": "Pages",
+    "page_n": "Page {{n}}",
+    "empty": "Aucune page.",
+    "intro": "Importez des photos ou des images de documents, ou envoyez-les depuis votre téléphone. Elles sont recadrées, redressées et nettoyées.",
+    "settings": "Traitements",
+    "crop": "Recadrer sur la feuille",
+    "deskew": "Redresser",
+    "mode": "Rendu",
+    "mode_color": "Couleur",
+    "mode_gray": "Gris",
+    "mode_black_white": "Noir et blanc",
+    "fit": "Ajusté à l'image",
+    "limits": "Recadrage : une feuille claire sur un fond plus sombre. Le redressement corrige jusqu'à 10°. La perspective (photo prise de biais) n'est pas corrigée. Les scanners connectés (TWAIN, WIA, SANE, ImageCapture) ne sont pas encore pris en charge : numérisez vers un fichier, puis importez-le.",
+    "qr_alt": "QR code à scanner avec le téléphone",
+    "mobile_steps": "Scannez ce QR code avec l'appareil photo du téléphone, sur le même Wi-Fi.",
+    "mobile_security": "Serveur temporaire sur le réseau local, protégé par un lien secret ; arrêté à la fermeture. Connexion non chiffrée : à utiliser sur un réseau de confiance. Le pare-feu peut demander une autorisation.",
+    "mobile_stop": "Arrêter la réception",
+    "mobile_error": "Réception impossible : {{message}}",
+    "received": "{{count}} photo(s) reçue(s)"
   }
 }

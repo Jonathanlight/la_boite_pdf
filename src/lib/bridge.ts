@@ -239,6 +239,12 @@ export type WatchEvent =
   | { type: "processed"; workflow: string; file: string; outputs: string[] }
   | { type: "failed"; workflow: string; file: string; message: string };
 
+export interface ScanEnhance {
+  crop: boolean;
+  deskew: boolean;
+  mode: "color" | "gray" | "black_white";
+}
+
 export function isErrorPayload(e: unknown): e is ErrorPayload {
   return typeof e === "object" && e !== null && "code" in e && "message" in e;
 }
@@ -278,6 +284,13 @@ export const bridge = {
     listen<WatchEvent>("watch-event", (e) => {
       cb(e.payload);
     }),
+  mobileStart: () => invoke<{ url: string; qr_svg: string }>("mobile_start"),
+  mobileStop: () => invoke<null>("mobile_stop"),
+  onMobileUpload: (cb: (path: string) => void): Promise<UnlistenFn> =>
+    listen<string>("mobile-upload", (e) => {
+      cb(e.payload);
+    }),
+  scanPreview: async (path: string, enhance: ScanEnhance) => new Uint8Array(await invoke<ArrayBuffer>("scan_preview", { path, enhance })),
   listFormFields: (input: InputFile) => invoke<FieldInfo[]>("list_form_fields", { input }),
   imagePreview: async (path: string) => new Uint8Array(await invoke<ArrayBuffer>("image_preview", { path })),
   vectorize: (path: string, options: VectorizeOptions) =>

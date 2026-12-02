@@ -438,6 +438,18 @@ pub async fn read_pdf_range(
     Ok(tauri::ipc::Response::new(bytes))
 }
 
+/// Aperçu d'une page numérisée après traitements, en JPEG réduit.
+#[tauri::command]
+pub async fn scan_preview(
+    grants: State<'_, Arc<Grants>>,
+    path: PathBuf,
+    enhance: pdf_core::scan::Enhance,
+) -> CmdResult<tauri::ipc::Response> {
+    let path = grants.check(&path)?;
+    let bytes = blocking(move || tools::scan::preview(&path, &enhance)).await?;
+    Ok(tauri::ipc::Response::new(bytes))
+}
+
 /// Aperçu d'une image choisie (éditeur), en PNG réduit.
 #[tauri::command]
 pub async fn image_preview(
