@@ -43,6 +43,9 @@ aucune licence GPL ou AGPL.
 | base64 | 0.22 | MIT OR Apache-2.0 | export de la bibliothèque, aperçu PNG | active |
 | argon2 | 0.5 | MIT OR Apache-2.0 | dérivation de clé (verrouillage, export) | RustCrypto |
 | robius-authentication | 0.3 | MIT | Touch ID / Windows Hello | active (projet Robius) |
+| cms, x509-cert, der, spki, pkcs8, pkcs5, pkcs12 | 0.2.3, 0.2.5, 0.7, 0.7, 0.10, 0.7, 0.1 | MIT OR Apache-2.0 | PAdES : CMS, certificats, PKCS#12 | RustCrypto (pile stable, voir pades-evaluation.md) |
+| rsa, p256, p384, ecdsa, signature | 0.9, 0.13, 0.13, 0.16, 2.2 | MIT OR Apache-2.0 | signer et vérifier | RustCrypto |
+| sha1, sha2, hmac, rc2, des, cbc, rand_core | 0.10, 0.10, 0.12, 0.8, 0.8, 0.1, 0.6 | MIT OR Apache-2.0 | MAC et chiffrements PKCS#12 historiques | RustCrypto |
 
 Choix écartés :
 
@@ -105,7 +108,6 @@ ultérieure, mais pas une compromission antérieure à ce relevé.
 |---|---|---|---|
 | mozjpeg (crate) | IJG + BSD-3 + zlib | J4 | recodage JPEG ; vérifier la compilation croisée Windows/ARM |
 | zip | MIT | J3 | sortie ZIP |
-| crates CMS/PAdES | à évaluer | J2 | étude comparative avant de choisir |
 
 ## Problèmes connus des dépendances
 
@@ -113,3 +115,13 @@ ultérieure, mais pas une compromission antérieure à ce relevé.
   (« lookupType 6, substFormat 2 not yet supported »). `fonts-core.ts`
   bascule alors sur une mise en page glyphe par glyphe (avance et
   crénage, sans substitution contextuelle). Le test couvre les 8 polices.
+- **pkcs12 0.1** conserve l'enveloppe `[0] EXPLICIT` autour du contenu d'un
+  sac au décodage, mais la retire à l'encodage. `identity::bag_content`
+  la retire. Son type `EncryptedPrivateKeyInfo` est utilisé à la place de
+  celui de `pkcs8`, qui refuse les PBE PKCS#12 (3DES, RC2).
+- **rsa 0.9** : l'avis RUSTSEC-2023-0071 (Marvin) concerne le déchiffrement
+  RSA, que nous n'utilisons pas (signature et vérification seulement).
+
+## Version minimale de Rust
+
+`rust-version = "1.92"`, imposée par Tauri 2.13 (lopdf demande 1.88).

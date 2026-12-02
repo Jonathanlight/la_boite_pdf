@@ -11,10 +11,12 @@ import { JobQueue } from "@/components/JobQueue";
 import { PageGrid } from "@/components/PageGrid";
 import { LockPanel } from "@/components/signature/LockPanel";
 import { InkPicker, SignatureCreator, signerName } from "@/components/signature/SignatureCreator";
+import { CertBadge } from "@/components/signature/Certificates";
 import { DRAG_MIME, pageSize, SignOverlay } from "@/components/signature/SignOverlay";
 import { SignatureThumb } from "@/components/signature/SignatureThumb";
+import { VerifyPanel } from "@/components/signature/VerifyPanel";
 import { Viewer, type OverlayArgs } from "@/components/Viewer";
-import { bridge, isErrorPayload, type Anchor, type ItemMeta, type PdfInfo } from "@/lib/bridge";
+import { bridge, isErrorPayload, type Anchor, type ItemMeta, type PdfInfo, type SignatureReport } from "@/lib/bridge";
 import { getDocument } from "@/lib/render";
 import { HAND_FONTS, textToSvg } from "@/lib/signature/fonts";
 import { suggest } from "@/lib/signature/snap";
@@ -54,7 +56,17 @@ export function SignScreen({ path }: { path: string }) {
   const [incremental, setIncremental] = useState(false);
   const [ink, setInk] = useState("#2440C9");
   const [creating, setCreating] = useState(false);
-  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const [message, setMessage] = useState<{ ok: boolean; text: string; path?: string } | null>(null);
+  const [mode, setMode] = useState<"visual" | "cert">("visual");
+  const [certId, setCertId] = useState<string>("");
+  const [reason, setReason] = useState("");
+  const [location, setLocation] = useState("");
+  const [contact, setContact] = useState("");
+  const [visibleAppearance, setVisibleAppearance] = useState(true);
+  const [certPassword, setCertPassword] = useState("");
+  const [signingCert, setSigningCert] = useState(false);
+  const [reports, setReports] = useState<SignatureReport[] | null>(null);
+  const [verifyOpen, setVerifyOpen] = useState(false);
   const anchors = useRef(new Map<number, Promise<Anchor[]>>());
   const [anchorCache, setAnchorCache] = useState<Record<number, Anchor[]>>({});
 
@@ -253,6 +265,41 @@ export function SignScreen({ path }: { path: string }) {
     }
   }, [current, pages, anchorsFor]);
 
+  const certificates = vault.items.filter((m) => m.kind === "certificate");
+  const chosenCert = certificates.find((c) => c.id === certId) ?? certificates[0];
+
+  const verify = async (path_: string = path) => {
+    setReports(null);
+    setVerifyOpen(true);
+    try {
+      setReports(await bridge.verifySignatures(path_ === path ? input() : { path: path_ }));
+    } catch (e) {
+      setVerifyOpen(false);
+      setMessage({ ok: false, text: errorText(e) });
+    }
+  };
+
+  const signWithCertificate = async () => {
+    if (!chosenCert) return;
+    setMessage(null);
+    const appearance = visibleAppearance ? toSignOptions(signing.elements, false).placements : [];
+    const pagesUsed = new Set(signing.elements.map((e) => (e.allPages ? -1 : e.page)));
+    if (appearance.length > 0 && (pagesUsed.size > 1 || pagesUsed.has(-1))) {
+      setMessage({ ok: false, text: t("cert.appearance_one_page") });
+      return;
+    }
+    setSigningCert(true);
+    try {
+      const out = await bridge.certSign(input(), chosenCert.id, certPassword, { reason: reason || null, location: location || null, contact: contact || null, appearance }, { suffix: "_signe" });
+      setCertPassword("");
+      setMessage({ ok: true, text: t("cert.signed", { name: baseName(out.path) }), path: out.path });
+    } catch (e) {
+      setMessage({ ok: false, text: errorText(e) });
+    } finally {
+      setSigningCert(false);
+    }
+  };
+
   const overlay = useCallback(
     ({ doc, page, width }: OverlayArgs) => (
       <SignOverlay doc={doc} page={page} width={width} anchors={anchorCache[page] ?? []} onDropItem={onDropItem} />
@@ -294,18 +341,23 @@ export function SignScreen({ path }: { path: string }) {
         <span className="ml-auto hidden text-xs text-subtle lg:inline">
           {t("sign.shortcut_hint")} <kbd className="rounded border border-line-strong px-1.5 py-0.5 font-sans">S</kbd>
         </span>
-        <button type="button" disabled={!canSave} onClick={() => void batch()} className="h-9 rounded-[10px] border border-line-strong px-3 text-[13px] font-medium hover:bg-sunken disabled:opacity-40">
+        <button type="button" onClick={() => void verify()} className="flex h-9 items-center gap-1.5 rounded-[10px] px-3 text-[13px] font-medium hover:bg-sunken">
+          <Icon d={ICONS.shield} size={15} />
+          {t("verify.button")}
+        </button>
+        {mode === "visual" && <><button type="button" disabled={!canSave} onClick={() => void batch()} className="h-9 rounded-[10px] border border-line-strong px-3 text-[13px] font-medium hover:bg-sunken disabled:opacity-40">
           {t("sign.batch")}
         </button>
         <button type="button" disabled={!canSave} onClick={() => void save()} className="h-9 rounded-[10px] bg-accent px-4 text-[13px] font-semibold text-on-accent hover:bg-accent-hover disabled:opacity-40">
           {t("sign.save")}
-        </button>
+        </button></>}
       </header>
 
       {info?.has_digital_signature && (
         <div role="alert" className="flex items-center gap-3 border-b border-line bg-warning-soft px-5 py-2.5 text-[13px] text-warning">
           <Icon d={ICONS.alert} size={16} />
           <span className="flex-1">{t("sign.digital_warning")}</span>
+          <button type="button" onClick={() => void verify()} className="font-semibold underline">{t("verify.see")}</button>
           <label className="flex items-center gap-2 font-medium">
             <input type="checkbox" checked={incremental} onChange={(e) => { setIncremental(e.target.checked); }} className="size-4" />
             {t("sign.incremental")}
@@ -330,6 +382,60 @@ export function SignScreen({ path }: { path: string }) {
         </section>
 
         <aside aria-label={t("sign.panel")} className="flex w-[300px] shrink-0 flex-col gap-5 overflow-y-auto border-l border-line bg-surface p-[18px]">
+          <div role="tablist" aria-label={t("cert.mode")} className="grid grid-cols-2 gap-1 rounded-[10px] bg-sunken p-1 text-[13px]">
+            {(["visual", "cert"] as const).map((m) => (
+              <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => { setMode(m); }} className={`h-8 rounded-[7px] ${mode === m ? "bg-surface font-semibold shadow-card" : "text-muted hover:text-ink"}`}>
+                {t(`cert.mode_${m}`)}
+              </button>
+            ))}
+          </div>
+
+          {mode === "cert" && (
+            <section aria-label={t("cert.mode_cert")} className="animate-in flex flex-col gap-3 text-[13px]">
+              {locked ? (
+                <LockPanel compact />
+              ) : certificates.length === 0 ? (
+                <div className="flex flex-col gap-2 rounded-xl border border-dashed border-line-strong p-3 text-center">
+                  <p className="text-muted">{t("cert.none_yet")}</p>
+                  <button type="button" onClick={() => { go({ name: "library" }); }} className="font-semibold text-accent-text hover:underline">{t("cert.go_library")}</button>
+                </div>
+              ) : (
+                <>
+                  <label className="flex flex-col gap-1">
+                    <span className="font-semibold">{t("cert.certificate")}</span>
+                    <select value={chosenCert?.id ?? ""} onChange={(e) => { setCertId(e.target.value); }} className="h-9 rounded-lg border border-line-strong bg-surface px-2">
+                      {certificates.map((c) => (<option key={c.id} value={c.id}>{c.name}</option>))}
+                    </select>
+                  </label>
+                  {chosenCert && <div><CertBadge item={chosenCert} /></div>}
+                  {[
+                    ["reason", reason, setReason],
+                    ["location", location, setLocation],
+                    ["contact", contact, setContact],
+                  ].map(([key, value, set]) => (
+                    <label key={key as string} className="flex flex-col gap-1">
+                      <span className="text-muted">{t(`cert.${key as string}`)}</span>
+                      <input value={value as string} maxLength={120} onChange={(e) => { (set as (v: string) => void)(e.target.value); }} className="h-9 rounded-lg border border-line-strong bg-surface px-2.5 outline-none focus:border-accent" />
+                    </label>
+                  ))}
+                  <label className="flex items-start gap-2">
+                    <input type="checkbox" checked={visibleAppearance} onChange={(e) => { setVisibleAppearance(e.target.checked); }} className="mt-0.5 size-4" />
+                    <span>{t("cert.visible")}<span className="block text-xs text-muted">{t("cert.visible_hint")}</span></span>
+                  </label>
+                  <label className="flex flex-col gap-1">
+                    <span className="font-semibold">{t("cert.password")}</span>
+                    <input type="password" autoComplete="off" value={certPassword} onChange={(e) => { setCertPassword(e.target.value); }} className="h-9 rounded-lg border border-line-strong bg-surface px-2.5 outline-none focus:border-accent" />
+                    <span className="text-xs text-subtle">{t("cert.password_each_time")}</span>
+                  </label>
+                  <button type="button" disabled={signingCert || certPassword.length === 0} onClick={() => void signWithCertificate()} className="h-10 rounded-[10px] bg-accent text-sm font-semibold text-on-accent hover:bg-accent-hover disabled:opacity-40">
+                    {signingCert ? "…" : t("cert.sign")}
+                  </button>
+                  <p className="rounded-lg bg-sunken p-2.5 text-xs leading-relaxed text-muted">{t("cert.level_note")}</p>
+                </>
+              )}
+            </section>
+          )}
+
           <section className="flex flex-col gap-2.5">
             <div className="flex items-center">
               <h2 className="text-sm font-semibold">{t("sign.my_signatures")}</h2>
@@ -458,7 +564,17 @@ export function SignScreen({ path }: { path: string }) {
               {t("sign.incremental_hint")}
             </label>
           )}
-          {message && <p role="alert" className={`text-xs ${message.ok ? "text-success" : "text-danger"}`}>{message.text}</p>}
+          {message && (
+            <div role="status" className={`flex flex-col gap-1 text-xs ${message.ok ? "text-success" : "text-danger"}`}>
+              <p>{message.text}</p>
+              {message.path && (
+                <span className="flex gap-3">
+                  <button type="button" onClick={() => void bridge.revealInFolder(message.path ?? "")} className="font-semibold underline">{t("jobs.reveal")}</button>
+                  <button type="button" onClick={() => void verify(message.path)} className="font-semibold underline">{t("verify.button")}</button>
+                </span>
+              )}
+            </div>
+          )}
           <JobQueue toolId="sign" />
 
           <p className="mt-auto rounded-[10px] bg-sunken p-3 text-xs leading-relaxed text-muted">
@@ -467,6 +583,7 @@ export function SignScreen({ path }: { path: string }) {
         </aside>
       </div>
 
+      <VerifyPanel open={verifyOpen} reports={reports} onClose={() => { setVerifyOpen(false); }} />
       <SignatureCreator open={creating} onClose={() => { setCreating(false); }} onCreated={(m) => void placeItem(m)} />
     </div>
   );

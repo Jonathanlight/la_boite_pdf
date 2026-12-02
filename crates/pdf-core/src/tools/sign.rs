@@ -81,7 +81,7 @@ fn parse_color(hex: &str) -> Result<[f64; 3]> {
     }
 }
 
-fn validate_placement(p: &Placement) -> Result<()> {
+pub fn validate_placement(p: &Placement) -> Result<()> {
     let finite = [p.x, p.y, p.width, p.height, p.rotation]
         .iter()
         .all(|v| v.is_finite());
@@ -286,6 +286,34 @@ fn content_refs(doc: &Document, page: ObjectId) -> Vec<Object> {
         Some(Object::Array(a)) => a.clone(),
         _ => vec![],
     }
+}
+
+/// Rectangle (x0, y0, x1, y1) occupé par un placement, en espace
+/// utilisateur PDF de sa page (pour le `/Rect` d'un champ de signature).
+pub fn placement_user_rect(doc: &Document, page: ObjectId, p: &Placement) -> [f64; 4] {
+    let g = page_geometry(doc, page);
+    let m = placement_matrix(
+        [0.0, 0.0, p.width, p.height],
+        p,
+        g.width,
+        g.height,
+        g.display_to_user,
+    );
+    let pts = [
+        (0.0, 0.0),
+        (p.width, 0.0),
+        (0.0, p.height),
+        (p.width, p.height),
+    ]
+    .map(|(x, y)| m.apply(x, y));
+    let xs = pts.map(|q| q.0);
+    let ys = pts.map(|q| q.1);
+    [
+        xs.iter().copied().fold(f64::MAX, f64::min),
+        ys.iter().copied().fold(f64::MAX, f64::min),
+        xs.iter().copied().fold(f64::MIN, f64::max),
+        ys.iter().copied().fold(f64::MIN, f64::max),
+    ]
 }
 
 /// Applique tous les éléments à `doc`, en place.

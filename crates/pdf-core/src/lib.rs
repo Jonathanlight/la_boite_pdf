@@ -6,6 +6,8 @@ pub mod error;
 pub mod geometry;
 pub mod jobs;
 pub mod output;
+#[cfg(feature = "pades")]
+pub mod pades;
 pub mod pages;
 pub mod progress;
 pub mod secret;

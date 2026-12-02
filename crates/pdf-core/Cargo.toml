@@ -25,10 +25,34 @@ tracing.workspace = true
 svgtypes = "0.16"
 roxmltree = "0.21"
 
+# Signature par certificat (pile RustCrypto stable, der 0.7 ; voir
+# docs/pades-evaluation.md).
+cms = { version = "0.2.3", features = ["builder"], optional = true }
+x509-cert = { version = "0.2.5", features = ["builder"], optional = true }
+der = { version = "0.7.10", features = ["alloc", "derive", "oid"], optional = true }
+spki = { version = "0.7", optional = true }
+pkcs8 = { version = "0.10.2", features = ["encryption", "pem"], optional = true }
+pkcs5 = { version = "0.7.1", features = ["pbes2", "3des", "sha1-insecure"], optional = true }
+pkcs12 = { version = "0.1.0", features = ["kdf"], optional = true }
+rsa = { version = "0.9.10", features = ["sha2"], optional = true }
+p256 = { version = "0.13.2", features = ["ecdsa", "pkcs8"], optional = true }
+p384 = { version = "0.13.1", features = ["ecdsa", "pkcs8"], optional = true }
+ecdsa = { version = "0.16.9", features = ["der", "signing", "verifying"], optional = true }
+signature = { version = "2.2", optional = true }
+sha1 = { version = "0.10.6", optional = true }
+sha2 = { version = "0.10.9", features = ["oid"], optional = true }
+rc2 = { version = "0.8.1", optional = true }
+des = { version = "0.8.1", optional = true }
+cbc = { version = "0.1.2", features = ["alloc"], optional = true }
+hmac = { version = "0.12", optional = true }
+rand_core = { version = "0.6", features = ["getrandom"], optional = true }
+
+
 [features]
 default = []
 # Rastérisation et extraction de texte via PDFium (bibliothèque dynamique).
 pdfium = ["dep:pdfium-render", "dep:image"]
+pades = ["dep:cms", "dep:x509-cert", "dep:der", "dep:spki", "dep:pkcs8", "dep:pkcs5", "dep:pkcs12", "dep:rsa", "dep:p256", "dep:p384", "dep:ecdsa", "dep:signature", "dep:sha1", "dep:sha2", "dep:rc2", "dep:des", "dep:cbc", "dep:hmac", "dep:rand_core"]
 # Import d'une signature depuis une photo : détourage puis vectorisation.
 vectorize = ["dep:visioncortex", "dep:image", "dep:base64"]
 
@@ -39,3 +63,7 @@ tempfile.workspace = true
 
 [lints]
 workspace = true
+
+[[example]]
+name = "pades_sample"
+required-features = ["pades"]

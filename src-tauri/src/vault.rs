@@ -48,7 +48,7 @@ impl VaultState {
         LockConfig::load(&self.dir)
     }
 
-    fn with<T>(&self, f: impl FnOnce(&mut Vault) -> Result<T, VaultError>) -> R<T> {
+    pub(crate) fn with<T>(&self, f: impl FnOnce(&mut Vault) -> Result<T, VaultError>) -> R<T> {
         *self.last_activity.lock() = Instant::now();
         let mut guard = self.vault.lock();
         let vault = guard.as_mut().ok_or(VaultError::Locked)?;
@@ -208,6 +208,10 @@ pub fn vault_list(state: State<'_, Arc<VaultState>>) -> R<Vec<ItemMeta>> {
 #[tauri::command]
 pub fn vault_get(state: State<'_, Arc<VaultState>>, id: Uuid) -> R<String> {
     state.with(|v| {
+        // Les certificats (clé privée chiffrée) ne quittent jamais Rust.
+        if v.meta(id).map(|m| m.kind) == Some(ItemKind::Certificate) {
+            return Err(VaultError::NotFound);
+        }
         let bytes = v.read(id)?;
         String::from_utf8(bytes.to_vec()).map_err(|_| VaultError::Corrupted)
     })

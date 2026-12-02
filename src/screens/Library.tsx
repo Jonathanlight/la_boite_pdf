@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 
 import { Icon, ICONS } from "@/components/Icon";
 import { inputClass, Modal, primaryClass, secondaryClass } from "@/components/Modal";
+import { Certificates } from "@/components/signature/Certificates";
 import { LockPanel } from "@/components/signature/LockPanel";
 import { SignatureCreator } from "@/components/signature/SignatureCreator";
 import { SignatureThumb } from "@/components/signature/SignatureThumb";
@@ -248,7 +249,8 @@ function TransferDialog({ kind, onClose }: { kind: "export" | "import" | null; o
 
 export function Library() {
   const { t } = useTranslation();
-  const { status, items, refresh, lock, reorder } = useVault();
+  const { status, items: all, refresh, lock, reorder } = useVault();
+  const items = all.filter((m) => m.kind !== "certificate");
   const [creating, setCreating] = useState(false);
   const [security, setSecurity] = useState(false);
   const [transfer, setTransfer] = useState<"export" | "import" | null>(null);
@@ -304,6 +306,8 @@ export function Library() {
           ))}
         </ul>
       )}
+
+      {!locked && <div className="mt-4 border-t border-line pt-6"><Certificates /></div>}
 
       <SignatureCreator open={creating} onClose={() => { setCreating(false); }} />
       {/* La clé remonte les fenêtres à chaque ouverture : état remis à zéro. */}
