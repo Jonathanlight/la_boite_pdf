@@ -1,0 +1,9 @@
+/target
+/node_modules
+/dist
+/public/pdfjs
+/vendor
+/src-tauri/gen
+.DS_Store
+*.log
+*.tsbuildinfo

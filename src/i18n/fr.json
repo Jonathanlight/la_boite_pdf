@@ -1,0 +1,39 @@
+{
+  "app": { "name": "La Boîte PDF", "tagline": "Vos PDF, traités sur votre ordinateur. Rien ne sort." },
+  "categories": {
+    "all": "Tout",
+    "workflow": "Flux de travail",
+    "organize": "Organiser",
+    "optimize": "Optimiser",
+    "convert": "Convertir",
+    "edit": "Modifier",
+    "security": "Sécurité",
+    "intelligence": "Intelligence"
+  },
+  "tools": {
+    "rotate": { "name": "Faire pivoter", "description": "Tourner tout ou partie des pages de 90, 180 ou 270°." }
+  },
+  "sidecars": {
+    "title": "Composants",
+    "found": "Disponible",
+    "missing": "Absent : les outils {{tools}} sont désactivés.",
+    "bundled": "fourni avec l'app"
+  },
+  "errors": {
+    "io": "Le fichier n'a pas pu être lu ou écrit.",
+    "malformed_pdf": "Ce fichier n'est pas un PDF valide, ou il est endommagé.",
+    "password_required": "Ce PDF est protégé par un mot de passe.",
+    "wrong_password": "Mot de passe incorrect.",
+    "invalid_options": "Les réglages de l'outil sont invalides.",
+    "invalid_page_range": "La plage de pages est invalide.",
+    "page_out_of_range": "Une page demandée n'existe pas.",
+    "unknown_tool": "Outil inconnu.",
+    "wrong_input_count": "Nombre de fichiers incorrect pour cet outil.",
+    "missing_component": "Un composant nécessaire est absent.",
+    "cancelled": "Annulé.",
+    "internal": "Erreur inattendue."
+  },
+  "warnings": {
+    "output_not_encrypted": "Le fichier d'origine était protégé ; le fichier produit ne l'est pas."
+  }
+}

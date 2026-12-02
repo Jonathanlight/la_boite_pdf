@@ -1,0 +1,35 @@
+[package]
+name = "pdf-core"
+description = "Logique PDF pure de La Boîte PDF, sans dépendance à l'interface"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+
+[dependencies]
+lopdf.workspace = true
+pdfium-render = { workspace = true, optional = true }
+image = { version = "0.25", default-features = false, features = ["png"], optional = true }
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+rayon.workspace = true
+parking_lot.workspace = true
+uuid.workspace = true
+tempfile.workspace = true
+zeroize.workspace = true
+tracing.workspace = true
+
+[features]
+default = []
+# Rastérisation et extraction de texte via PDFium (bibliothèque dynamique).
+pdfium = ["dep:pdfium-render", "dep:image"]
+
+[dev-dependencies]
+serde_json.workspace = true
+parking_lot.workspace = true
+tempfile.workspace = true
+
+[lints]
+workspace = true

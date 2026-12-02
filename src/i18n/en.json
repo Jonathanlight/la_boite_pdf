@@ -1,0 +1,39 @@
+{
+  "app": { "name": "La Boîte PDF", "tagline": "Your PDFs, processed on your computer. Nothing leaves it." },
+  "categories": {
+    "all": "All",
+    "workflow": "Workflows",
+    "organize": "Organize",
+    "optimize": "Optimize",
+    "convert": "Convert",
+    "edit": "Edit",
+    "security": "Security",
+    "intelligence": "Intelligence"
+  },
+  "tools": {
+    "rotate": { "name": "Rotate", "description": "Rotate all or some pages by 90, 180 or 270°." }
+  },
+  "sidecars": {
+    "title": "Components",
+    "found": "Available",
+    "missing": "Missing: {{tools}} are disabled.",
+    "bundled": "bundled with the app"
+  },
+  "errors": {
+    "io": "The file could not be read or written.",
+    "malformed_pdf": "This file is not a valid PDF, or it is damaged.",
+    "password_required": "This PDF is password-protected.",
+    "wrong_password": "Wrong password.",
+    "invalid_options": "The tool settings are invalid.",
+    "invalid_page_range": "The page range is invalid.",
+    "page_out_of_range": "A requested page does not exist.",
+    "unknown_tool": "Unknown tool.",
+    "wrong_input_count": "Wrong number of files for this tool.",
+    "missing_component": "A required component is missing.",
+    "cancelled": "Cancelled.",
+    "internal": "Unexpected error."
+  },
+  "warnings": {
+    "output_not_encrypted": "The original file was protected; the output is not."
+  }
+}

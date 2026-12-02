@@ -1,0 +1,6 @@
+{
+  "bundle": {
+    "resources": { "../vendor/pdfium/mac-univ/lib/libpdfium.dylib": "pdfium/libpdfium.dylib" },
+    "macOS": { "minimumSystemVersion": "11.0" }
+  }
+}
