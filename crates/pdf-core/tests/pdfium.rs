@@ -74,3 +74,46 @@ fn rotate_full_turn_is_pixel_identical() {
     let png = raster::render_png(&InputFile::new(&current), 0, 120).unwrap();
     assert!(png.starts_with(b"\x89PNG"));
 }
+
+#[test]
+fn anchors_find_fields_lines_and_labels() {
+    use pdf_core::anchors::{self, AnchorKind};
+    if !pdfium_available() {
+        return;
+    }
+    let found = anchors::detect(&InputFile::new(fixture("contract.pdf")), 1).unwrap();
+    let of = |k: AnchorKind| found.iter().filter(|a| a.kind == k).collect::<Vec<_>>();
+
+    // Champ AcroForm (330,160)-(530,220) sur une page A4 de 842 pt de haut.
+    let field = of(AnchorKind::Field);
+    assert_eq!(field.len(), 1, "{found:?}");
+    assert!((field[0].x - 330.0 / 595.0).abs() < 1e-3);
+    assert!((field[0].y - (842.0 - 220.0) / 842.0).abs() < 1e-3);
+
+    // Trait dessiné de 220 pt à y = 250, et soulignés tapés.
+    let lines = of(AnchorKind::Line);
+    assert!(
+        lines
+            .iter()
+            .any(|l| (l.width * 595.0 - 220.0).abs() < 4.0 && (l.y * 842.0 - 592.0).abs() < 4.0),
+        "{lines:?}"
+    );
+    assert!(lines.len() >= 2, "{lines:?}");
+
+    let labels: Vec<String> = of(AnchorKind::Label)
+        .iter()
+        .filter_map(|a| a.text.clone())
+        .collect();
+    assert!(
+        labels
+            .iter()
+            .any(|t| t.to_lowercase().contains("signature")),
+        "{labels:?}"
+    );
+    assert!(
+        labels
+            .iter()
+            .any(|t| t.to_lowercase().contains("lu et approuv")),
+        "{labels:?}"
+    );
+}

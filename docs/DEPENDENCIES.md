@@ -37,6 +37,22 @@ aucune licence GPL ou AGPL.
 | tempfile | 3 | MIT OR Apache-2.0 | dossiers temporaires | active |
 | clap | 4.6 | MIT OR Apache-2.0 | CLI | active |
 | tracing / tracing-subscriber | 0.1 / 0.3 | MIT | journaux | active |
+| svgtypes | 0.16 | MIT OR Apache-2.0 | analyse des chemins et transforms SVG (signatures) | active (resvg) |
+| roxmltree | 0.21 | MIT OR Apache-2.0 | lecture XML du SVG, sans entités externes | active |
+| visioncortex | 0.9 | MIT OR Apache-2.0 | vectorisation des signatures importées | active |
+| base64 | 0.22 | MIT OR Apache-2.0 | export de la bibliothèque, aperçu PNG | active |
+| argon2 | 0.5 | MIT OR Apache-2.0 | dérivation de clé (verrouillage, export) | RustCrypto |
+| robius-authentication | 0.3 | MIT | Touch ID / Windows Hello | active (projet Robius) |
+
+Choix écartés :
+
+- **vtracer** (moteur de vectorisation de référence) : la 1.0.0 date de deux
+  jours, et la 0.6.5 entraîne clap 2 et image 0.23, deux dépendances
+  anciennes. On utilise directement son moteur, visioncortex, sur une image
+  binaire.
+- **Décodeur HEIC** : libheif est sous LGPL. Sous macOS, la conversion passe
+  par `sips` (outil du système) ; ailleurs, le HEIC est refusé avec un
+  message clair.
 
 Écarts de version assumés :
 
@@ -71,6 +87,9 @@ ultérieure, mais pas une compromission antérieure à ce relevé.
 | perfect-freehand | 1.2.3 | MIT | tracé manuscrit (J1) |
 | zustand | 5.1.0 | MIT | état |
 | i18next / react-i18next | 27.2.10 / 18.0.3 | MIT | traductions FR/EN |
+| opentype.js | 2.0.0 | MIT | texte → contours pour les signatures tapées (build ESM importé explicitement) |
+| @fontsource/{caveat, dancing-script, great-vibes, sacramento, allura, kalam, mrs-saint-delafield} | 5.3.0 | OFL-1.1 | polices manuscrites |
+| @fontsource/homemade-apple | 5.3.0 | Apache-2.0 | police manuscrite |
 | @tanstack/react-virtual | 3.14.31 | MIT | grilles de miniatures virtualisées |
 | @tauri-apps/api, plugin-dialog, plugin-opener | 2.x | MIT OR Apache-2.0 | pont vers Rust |
 | @fontsource-variable/inter | 5.3.0 | OFL-1.1 | police Inter embarquée (aucun chargement réseau) |
@@ -86,6 +105,11 @@ ultérieure, mais pas une compromission antérieure à ce relevé.
 |---|---|---|---|
 | mozjpeg (crate) | IJG + BSD-3 + zlib | J4 | recodage JPEG ; vérifier la compilation croisée Windows/ARM |
 | zip | MIT | J3 | sortie ZIP |
-| argon2 | MIT OR Apache-2.0 | J1 | dérivation de clé pour l'export chiffré de la bibliothèque |
 | crates CMS/PAdES | à évaluer | J2 | étude comparative avant de choisir |
-| polices manuscrites | OFL-1.1 | J1 | 6 à 8 polices, embarquées |
+
+## Problèmes connus des dépendances
+
+- **opentype.js 2.0** lève une exception sur une table GSUB de Great Vibes
+  (« lookupType 6, substFormat 2 not yet supported »). `fonts-core.ts`
+  bascule alors sur une mise en page glyphe par glyphe (avance et
+  crénage, sans substitution contextuelle). Le test couvre les 8 polices.

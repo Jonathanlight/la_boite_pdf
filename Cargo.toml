@@ -11,6 +11,7 @@ repository = "https://github.com/Jonathanlight/la_boite_pdf"
 
 [workspace.dependencies]
 pdf-core = { path = "crates/pdf-core" }
+sign-vault = { path = "crates/sign-vault" }
 
 lopdf = "0.47"
 pdfium-render = "0.9"

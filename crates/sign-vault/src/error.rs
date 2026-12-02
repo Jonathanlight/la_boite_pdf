@@ -33,6 +33,18 @@ pub enum VaultError {
 
     #[error("index du coffre illisible : {0}")]
     Index(String),
+
+    #[error("mot de passe incorrect")]
+    WrongPassword,
+
+    #[error("mot de passe trop court (6 caractères minimum)")]
+    WeakPassword,
+
+    #[error("la bibliothèque est verrouillée")]
+    Locked,
+
+    #[error("authentification du système refusée ou indisponible : {0}")]
+    AuthenticationFailed(String),
 }
 
 impl VaultError {
@@ -46,6 +58,10 @@ impl VaultError {
             VaultError::UnsupportedVersion(_) => "vault_version",
             VaultError::NotFound => "vault_not_found",
             VaultError::Index(_) => "vault_index",
+            VaultError::WrongPassword => "vault_wrong_password",
+            VaultError::WeakPassword => "vault_weak_password",
+            VaultError::Locked => "vault_locked",
+            VaultError::AuthenticationFailed(_) => "vault_auth_failed",
         }
     }
 

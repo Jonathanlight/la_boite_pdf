@@ -6,10 +6,11 @@ use std::sync::Arc;
 use crate::tool::DynTool;
 
 pub mod rotate;
+pub mod sign;
 
 /// Tous les outils disponibles.
 pub fn registry() -> Vec<Arc<dyn DynTool>> {
-    vec![Arc::new(rotate::Rotate)]
+    vec![Arc::new(rotate::Rotate), Arc::new(sign::Sign)]
 }
 
 pub fn find(id: &str) -> Option<Arc<dyn DynTool>> {

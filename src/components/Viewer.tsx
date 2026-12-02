@@ -32,12 +32,27 @@ function PageCanvas({ doc, page, width }: { doc: PDFDocumentProxy; page: number;
   return <canvas ref={canvas} className="block" />;
 }
 
+export interface OverlayArgs {
+  doc: PDFDocumentProxy;
+  page: number;
+  /** Largeur affichée de la page, en pixels CSS. */
+  width: number;
+}
+
 export function Viewer({
   path,
   onLoaded,
+  renderOverlay,
+  onPageChange,
+  goTo,
 }: {
   path: string;
   onLoaded?: (pageCount: number) => void;
+  /** Calque interactif dessiné au-dessus de chaque page. */
+  renderOverlay?: (args: OverlayArgs) => React.ReactNode;
+  onPageChange?: (page: number) => void;
+  /** Défile jusqu'à cette page quand la valeur change. */
+  goTo?: { page: number; seq: number };
 }) {
   const { t } = useTranslation();
   const [doc, setDoc] = useState<PDFDocumentProxy | null>(null);
@@ -103,6 +118,16 @@ export function Viewer({
     const hit = items.find((i) => i.start <= middle && i.end > middle) ?? items[0];
     if (hit) setCurrent(hit.index + 1);
   }, [items]);
+
+  useEffect(() => {
+    onPageChange?.(current);
+  }, [current, onPageChange]);
+
+  useEffect(() => {
+    if (goTo && doc && goTo.page >= 1 && goTo.page <= doc.numPages) {
+      virtualizer.scrollToIndex(goTo.page - 1, { align: "start" });
+    }
+  }, [goTo, doc, virtualizer]);
 
   const step = useCallback((dir: 1 | -1) => {
     setZoom((z) => {
@@ -173,13 +198,11 @@ export function Viewer({
                 className="absolute left-8"
                 style={{ transform: `translateY(${item.start + GAP}px)`, width }}
               >
-                <div
-                  className="bg-white shadow-[0_4px_20px_rgb(0_0_0/0.18)]"
-                  style={{ minHeight: pageHeight }}
-                  aria-label={t("viewer.page_of", { n: item.index + 1, total: doc.numPages })}
-                  role="img"
-                >
-                  <PageCanvas doc={doc} page={item.index + 1} width={width} />
+                <div className="relative bg-white shadow-[0_4px_20px_rgb(0_0_0/0.18)]" style={{ minHeight: pageHeight }}>
+                  <div role="img" aria-label={t("viewer.page_of", { n: item.index + 1, total: doc.numPages })}>
+                    <PageCanvas doc={doc} page={item.index + 1} width={width} />
+                  </div>
+                  {renderOverlay?.({ doc, page: item.index + 1, width })}
                 </div>
               </div>
             ))}

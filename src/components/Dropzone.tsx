@@ -2,10 +2,11 @@
  * Zone de dépôt. Le glisser-déposer passe par la webview Tauri, qui fournit
  * les chemins réels des fichiers. Une seule zone est active à la fois.
  */
-import { open } from "@tauri-apps/plugin-dialog";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+
+import { bridge } from "@/lib/bridge";
 
 import { Icon, ICONS } from "./Icon";
 
@@ -40,11 +41,8 @@ export function useFileDrop(accepts: string[], onFiles: (paths: string[]) => voi
   }, [key, onFiles]);
 
   const choose = async () => {
-    const picked = await open({
-      multiple: true,
-      filters: [{ name: accepts.map((a) => a.toUpperCase()).join(", "), extensions: accepts }],
-    });
-    if (picked && picked.length > 0) {
+    const picked = await bridge.pickFiles(accepts, true);
+    if (picked.length > 0) {
       setRejected(0);
       onFiles(picked);
     }

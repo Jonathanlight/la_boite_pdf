@@ -10,7 +10,9 @@ repository.workspace = true
 [dependencies]
 lopdf.workspace = true
 pdfium-render = { workspace = true, optional = true }
-image = { version = "0.25", default-features = false, features = ["png"], optional = true }
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "tiff"], optional = true }
+visioncortex = { version = "0.9", optional = true }
+base64 = { version = "0.22", optional = true }
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
@@ -20,11 +22,15 @@ uuid.workspace = true
 tempfile.workspace = true
 zeroize.workspace = true
 tracing.workspace = true
+svgtypes = "0.16"
+roxmltree = "0.21"
 
 [features]
 default = []
 # Rastérisation et extraction de texte via PDFium (bibliothèque dynamique).
 pdfium = ["dep:pdfium-render", "dep:image"]
+# Import d'une signature depuis une photo : détourage puis vectorisation.
+vectorize = ["dep:visioncortex", "dep:image", "dep:base64"]
 
 [dev-dependencies]
 serde_json.workspace = true

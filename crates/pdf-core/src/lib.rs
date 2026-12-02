@@ -3,15 +3,21 @@
 
 pub mod document;
 pub mod error;
+pub mod geometry;
 pub mod jobs;
 pub mod output;
 pub mod pages;
 pub mod progress;
 pub mod secret;
+pub mod svg;
 pub mod tool;
 pub mod tools;
+#[cfg(feature = "vectorize")]
+pub mod vectorize;
 pub mod workspace;
 
+#[cfg(feature = "pdfium")]
+pub mod anchors;
 #[cfg(feature = "pdfium")]
 pub mod raster;
 

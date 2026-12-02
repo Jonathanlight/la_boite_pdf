@@ -101,6 +101,71 @@ fn build(pages: &[PageSpec], inherited_rotate: Option<i64>) -> Document {
     doc
 }
 
+/// Contrat d'une page : libellés, trait dessiné, soulignés tapés et champ
+/// de signature AcroForm vide. Sert à l'aimantage.
+fn contract() -> Document {
+    let mut doc = build(
+        &[PageSpec {
+            size: A4,
+            label: "Contrat de test".into(),
+        }],
+        None,
+    );
+    let page_id = doc.get_pages()[&1];
+    let font = doc.add_object(dictionary! {
+        "Type" => "Font", "Subtype" => "Type1", "BaseFont" => "Helvetica",
+        "Encoding" => "WinAnsiEncoding",
+    });
+    let text = |x: i64, y: i64, s: &[u8]| {
+        vec![
+            Operation::new("BT", vec![]),
+            Operation::new("Tf", vec!["F1".into(), 12.into()]),
+            Operation::new("Td", vec![x.into(), y.into()]),
+            Operation::new(
+                "Tj",
+                vec![Object::String(s.to_vec(), lopdf::StringFormat::Literal)],
+            ),
+            Operation::new("ET", vec![]),
+        ]
+    };
+    let mut ops = Vec::new();
+    ops.extend(text(72, 300, b"Signature du bailleur :"));
+    // Trait dessiné sous le libellé (220 pt de long).
+    ops.push(Operation::new("m", vec![72.into(), 250.into()]));
+    ops.push(Operation::new("l", vec![292.into(), 250.into()]));
+    ops.push(Operation::new("S", vec![]));
+    ops.extend(text(330, 300, b"Lu et approuv\xe9, le ____________"));
+    let content_id = doc.add_object(Stream::new(
+        dictionary! {},
+        Content { operations: ops }.encode().expect("contenu"),
+    ));
+    let field = doc.add_object(dictionary! {
+        "Type" => "Annot", "Subtype" => "Widget", "FT" => "Sig",
+        "T" => Object::string_literal("Signature1"),
+        "Rect" => vec![330.into(), 160.into(), 530.into(), 220.into()],
+        "P" => page_id,
+        "F" => 4,
+    });
+    let acroform = doc.add_object(dictionary! { "Fields" => vec![field.into()] });
+    let catalog_id = doc
+        .trailer
+        .get(b"Root")
+        .and_then(Object::as_reference)
+        .expect("catalogue");
+    doc.get_dictionary_mut(catalog_id)
+        .expect("catalogue")
+        .set("AcroForm", acroform);
+    let page = doc.get_dictionary_mut(page_id).expect("page");
+    let first = page.get(b"Contents").expect("contenu").clone();
+    page.set("Contents", vec![first, content_id.into()]);
+    page.set("Annots", vec![field.into()]);
+    page.set(
+        "Resources",
+        dictionary! { "Font" => dictionary! { "F1" => font } },
+    );
+    doc
+}
+
 fn numbered(n: usize, size: (i64, i64)) -> Vec<PageSpec> {
     (1..=n)
         .map(|i| PageSpec {
@@ -142,6 +207,11 @@ fn main() {
     inherited
         .save(dir.join("inherited-rotate.pdf"))
         .expect("inherited-rotate.pdf");
+
+    let mut contract = contract();
+    contract
+        .save(dir.join("contract.pdf"))
+        .expect("contract.pdf");
 
     let mut big = build(&numbered(500, A4), None);
     big.save(dir.join("pages-500.pdf")).expect("pages-500.pdf");

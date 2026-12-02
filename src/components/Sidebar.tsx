@@ -62,6 +62,22 @@ export function Sidebar() {
         })}
       </ul>
 
+      <button
+        type="button"
+        aria-current={screen.name === "library" ? "page" : undefined}
+        onClick={() => {
+          go({ name: "library" });
+        }}
+        className={`-mt-2 flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm transition-colors ${
+          screen.name === "library" ? "bg-surface font-semibold shadow-card" : "hover:bg-sunken"
+        }`}
+      >
+        <svg width="16" height="16" viewBox="0 0 220 76" aria-hidden="true" className="shrink-0">
+          <path d="M10 52c14-30 26-38 30-26s-10 30 2 24 22-40 30-30-6 26 6 22 14-18 22-16 2 12 14 8 18-12 30-10 22 4 50 2" fill="none" stroke="currentColor" strokeWidth="14" strokeLinecap="round" />
+        </svg>
+        {t("vault.title")}
+      </button>
+
       <div className="flex min-h-0 flex-col gap-1.5">
         <h2 className="px-2.5 text-[11px] font-semibold uppercase tracking-wider text-subtle">
           {t("home.recents")}
@@ -77,7 +93,7 @@ export function Sidebar() {
                   title={path}
                   onClick={() => {
                     addRecent(path);
-                    go({ name: "viewer", path });
+                    go({ name: "sign", path });
                   }}
                   className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[13px] hover:bg-sunken"
                 >

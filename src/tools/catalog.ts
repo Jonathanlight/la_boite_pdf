@@ -15,7 +15,7 @@ export interface ToolEntry {
 }
 
 /** Outils réellement branchés (présents dans le registre Rust). */
-export const IMPLEMENTED = new Set(["rotate"]);
+export const IMPLEMENTED = new Set(["rotate", "sign"]);
 
 export const CATALOG: ToolEntry[] = [
   { id: "sign", category: "security", milestone: 1, featured: true, icon: "M4 20h4L19 9l-4-4L4 16zM13 7l4 4M3 21h18" },
