@@ -15,6 +15,8 @@ cargo run -p pdf-core --example gen_fixtures
 | `encrypted-aes256.pdf` | AES-256, utilisateur `secret`, propriétaire `owner` | mots de passe |
 | `corrupted.pdf` | `simple.pdf` tronqué, avec des octets parasites | robustesse |
 | `not-a-pdf.pdf` | fichier texte portant l'extension `.pdf` | robustesse |
+| `layout-report.pdf` | page HTML (titres, gras, liste à puces dessinées, tableau à filets) imprimée par WebKit ; source dans `sources/` | mise en page, conversions depuis PDF |
+| `layout-columns.pdf` | deux colonnes CSS et tableau sans bordures, imprimé par WebKit ; source dans `sources/` | ordre de lecture, tableaux sans filets |
 
 Certificats de test (`certs/`, régénérables avec `certs/gen.sh` et OpenSSL
 3) : `rsa-aes.p12` et `ec-aes.p12` (PBES2/AES), `rsa-legacy.p12`

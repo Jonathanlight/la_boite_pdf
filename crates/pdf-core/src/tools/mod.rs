@@ -11,6 +11,8 @@ pub mod compare;
 pub mod compress;
 pub mod crop;
 pub mod forms;
+#[cfg(feature = "pdfium")]
+pub mod from_pdf;
 pub mod images_to_pdf;
 pub mod merge;
 #[cfg(feature = "pdfium")]
@@ -60,6 +62,14 @@ pub fn registry() -> Vec<Arc<dyn DynTool>> {
         Arc::new(compare::Compare),
         #[cfg(feature = "pdfium")]
         Arc::new(pdf_to_images::PdfToImages),
+        #[cfg(feature = "pdfium")]
+        Arc::new(from_pdf::MARKDOWN),
+        #[cfg(feature = "pdfium")]
+        Arc::new(from_pdf::WORD),
+        #[cfg(feature = "pdfium")]
+        Arc::new(from_pdf::POWERPOINT),
+        #[cfg(feature = "pdfium")]
+        Arc::new(from_pdf::EXCEL),
     ]
 }
 

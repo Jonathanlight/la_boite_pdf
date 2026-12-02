@@ -465,8 +465,19 @@ Performance mesurée en version optimisée : fusion de 100 PDF de 10 pages en
   XFA. Un contrôle interne bloque la sortie si un point reste non conforme
   (transparence, calques ou JPEG 2000 en 1b, CMJN, polices à symboles).
   La CI valide les sorties de test avec veraPDF 1.30.3.
-- **Mise en page** (`layout`, `markdown`) : prototype de l'étude
-  `docs/etude-conversion-depuis-pdf.md`, pas encore exposé comme outil.
+- **Mise en page** (`layout`) : lignes, paragraphes, titres (tailles),
+  listes (marqueurs et puces dessinées), tableaux à filets (y compris dans
+  les XObjects de formulaire) et sans filets (alignement de colonnes),
+  lecture sur deux colonnes (zone délimitée par la gouttière), liens,
+  images, paragraphes recollés entre pages. Choix et mesures :
+  `docs/etude-conversion-depuis-pdf.md`.
+- **PDF → Markdown, Word, PowerPoint, Excel** (`tools/from_pdf/`) : OCR
+  préalable des pages sans texte si Tesseract est présent ; Markdown
+  (ZIP avec `images/` s'il y en a) ; docx et pptx en OOXML écrit à la
+  main ; xlsx avec `rust_xlsxwriter` (une feuille par tableau, nombres et
+  pourcentages reconnus). La CI rouvre chaque fichier produit avec
+  LibreOffice. Limites : mise en page exacte, polices, dessins vectoriels
+  et plus de deux colonnes non reproduits.
 
 ## Composants externes
 

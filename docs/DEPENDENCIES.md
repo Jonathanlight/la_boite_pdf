@@ -46,6 +46,7 @@ aucune licence GPL ou AGPL.
 | svgtypes | 0.16 | MIT OR Apache-2.0 | analyse des chemins et transforms SVG (signatures) | active (resvg) |
 | regex | 1.13 (fonctionnalité `pdfium`) | MIT OR Apache-2.0 | recherche à censurer (texte, e-mail, téléphone, IBAN) ; taille des automates bornée à 1 Mio, pas de retour arrière exponentiel | active (rust-lang) |
 | similar | 2.7 (fonctionnalité `pdfium`) | Apache-2.0 | différences de texte (Comparer), avec délai maximal | active (mitsuhiko) |
+| rust_xlsxwriter | 0.102 (fonctionnalité `pdfium`, sans fonctionnalités par défaut) | MIT OR Apache-2.0 | écriture des classeurs PDF → Excel | active (auteur de XlsxWriter) |
 | ttf-parser | 0.25 | MIT OR Apache-2.0 | métriques des polices Liberation incorporées (PDF/A) | active (harfbuzz) |
 | roxmltree | 0.21 | MIT OR Apache-2.0 | lecture XML du SVG, sans entités externes | active |
 | visioncortex | 0.9 | MIT OR Apache-2.0 | vectorisation des signatures importées | active |

@@ -177,7 +177,10 @@
     "protection_kept": "La protection par mot de passe d'origine a été conservée.",
     "already_optimized": "Le fichier était déjà optimisé : une copie identique a été produite.",
     "already_searchable": "Toutes les pages contenaient déjà du texte : aucune n'a été reconnue.",
-    "pdfa_removed_content": "Des éléments interdits en PDF/A ont été retirés (voir le rapport)."
+    "pdfa_removed_content": "Des éléments interdits en PDF/A ont été retirés (voir le rapport).",
+    "ocr_applied": "Des pages numérisées ont été reconnues par OCR : vérifiez le texte.",
+    "scanned_pages_without_ocr": "Des pages sans texte (numérisées) n'ont pas pu être converties en texte.",
+    "no_tables_found": "Aucun tableau détecté : le texte est placé ligne à ligne, une feuille par page."
   },
   "home": {
     "title_all": "Tous les outils",
@@ -809,5 +812,14 @@
     "what_title": "Ce que fait la conversion",
     "what_body": "Incorpore les polices manquantes (polices Liberation, métriques compatibles), ajoute un profil de couleur sRGB et des métadonnées XMP, retire scripts, actions interdites et, en 1b et 2b, pièces jointes. Le fichier n'est produit que si le contrôle de conformité passe.",
     "limits": "Non pris en charge : couleurs CMJN, polices à symboles ou composites non incorporées. Le contrôle intégré couvre les règles que la conversion traite ; un validateur complet (veraPDF) reste la référence."
+  },
+  "from_pdf": {
+    "ocr": "Reconnaître le texte des pages numérisées",
+    "ocr_hint": "Utilise l'OCR (Tesseract) sur les pages sans texte, s'il est installé.",
+    "what_markdown": "Titres, paragraphes, listes, tableaux, liens et images (dossier images/ dans un ZIP).",
+    "what_word": "Document Word modifiable : titres, paragraphes, listes, tableaux, liens et images.",
+    "what_powerpoint": "Une diapositive par page, texte modifiable à son emplacement, images placées. Une page sans texte devient une image.",
+    "what_excel": "Une feuille par tableau détecté (avec ou sans bordures), nombres et pourcentages reconnus.",
+    "fidelity": "La structure est reconstruite, pas la mise en page exacte : polices, couleurs et dessins ne sont pas repris. Les mises en page complexes (plus de deux colonnes, encadrés) peuvent être mal interprétées."
   }
 }

@@ -173,6 +173,7 @@ mod tests {
             width: 595.0,
             height: 842.0,
             images: vec![],
+            frames: vec![],
             blocks: vec![
                 Block::Heading {
                     level: 1,
@@ -226,6 +227,7 @@ mod join_tests {
             width: 1.0,
             height: 1.0,
             blocks,
+            frames: vec![],
             images: vec![],
         };
         let md = render(

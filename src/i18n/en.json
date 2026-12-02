@@ -177,7 +177,10 @@
     "protection_kept": "The original password protection was kept.",
     "already_optimized": "The file was already optimized: an identical copy was produced.",
     "already_searchable": "Every page already contained text: none was recognized.",
-    "pdfa_removed_content": "Elements forbidden in PDF/A were removed (see the report)."
+    "pdfa_removed_content": "Elements forbidden in PDF/A were removed (see the report).",
+    "ocr_applied": "Scanned pages were recognized by OCR: check the text.",
+    "scanned_pages_without_ocr": "Pages without text (scanned) could not be turned into text.",
+    "no_tables_found": "No table found: text is placed line by line, one sheet per page."
   },
   "home": {
     "title_all": "All tools",
@@ -809,5 +812,14 @@
     "what_title": "What the conversion does",
     "what_body": "Embeds missing fonts (Liberation fonts, compatible metrics), adds an sRGB color profile and XMP metadata, removes scripts, forbidden actions and, for 1b and 2b, attachments. The file is only produced if the conformance check passes.",
     "limits": "Not supported: CMYK colors, symbol or composite fonts that are not embedded. The built-in check covers the rules the conversion handles; a full validator (veraPDF) remains the reference."
+  },
+  "from_pdf": {
+    "ocr": "Recognize text on scanned pages",
+    "ocr_hint": "Runs OCR (Tesseract) on pages without text, if installed.",
+    "what_markdown": "Headings, paragraphs, lists, tables, links and images (images/ folder in a ZIP).",
+    "what_word": "Editable Word document: headings, paragraphs, lists, tables, links and images.",
+    "what_powerpoint": "One slide per page, editable text in place, images placed. A page without text becomes an image.",
+    "what_excel": "One sheet per detected table (with or without borders), numbers and percentages recognized.",
+    "fidelity": "The structure is rebuilt, not the exact layout: fonts, colors and drawings are not kept. Complex layouts (more than two columns, boxes) may be misread."
   }
 }

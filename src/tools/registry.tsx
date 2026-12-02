@@ -10,6 +10,7 @@ import { IMAGES_DEFAULTS, ImagesOptions } from "./images/ImagesOptions";
 import { OCR_DEFAULTS, OcrOptions } from "./ocr/OcrOptions";
 import { OfficeInfo } from "./office/OfficeInfo";
 import { MERGE_DEFAULTS, MergeOptions } from "./merge/MergeOptions";
+import { ExcelOptions, FROM_PDF_DEFAULTS, MarkdownOptions, PowerPointOptions, WordOptions } from "./from_pdf/FromPdfOptions";
 import { PDFA_DEFAULTS, PdfaOptions } from "./pdfa/PdfaOptions";
 import { PDF_TO_IMAGES_DEFAULTS, PdfToImagesOptions } from "./pdf_to_images/PdfToImagesOptions";
 import { PAGE_NUMBER_DEFAULTS, PageNumberOptions } from "./page_numbers/PageNumberOptions";
@@ -75,6 +76,10 @@ export const TOOL_UI: Record<string, ToolUi> = {
   word_to_pdf: { Options: OfficeInfo, defaults: {}, suffix: "", accepts: ["doc", "docx", "odt", "rtf", "fodt"], requires: "libreoffice" },
   powerpoint_to_pdf: { Options: OfficeInfo, defaults: {}, suffix: "", accepts: ["ppt", "pptx", "odp", "fodp"], requires: "libreoffice" },
   excel_to_pdf: { Options: OfficeInfo, defaults: {}, suffix: "", accepts: ["xls", "xlsx", "ods", "csv", "fods"], requires: "libreoffice" },
+  pdf_to_markdown: { Options: MarkdownOptions, defaults: FROM_PDF_DEFAULTS, suffix: "" },
+  pdf_to_word: { Options: WordOptions, defaults: FROM_PDF_DEFAULTS, suffix: "" },
+  pdf_to_powerpoint: { Options: PowerPointOptions, defaults: FROM_PDF_DEFAULTS, suffix: "" },
+  pdf_to_excel: { Options: ExcelOptions, defaults: FROM_PDF_DEFAULTS, suffix: "" },
   pdf_to_pdfa: { Options: PdfaOptions, defaults: PDFA_DEFAULTS, suffix: "_pdfa" },
   pdf_to_images: {
     Options: PdfToImagesOptions,

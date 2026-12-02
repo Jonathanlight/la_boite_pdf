@@ -111,3 +111,10 @@ si tu veux comparer A et B pour PowerPoint.
 - Excel : `rust_xlsxwriter` ou XML à la main ?
 - Docling : à garder en réserve pour J9 (option « conversion avancée »
   avec modèle local), ou écarté ?
+
+## Décision (2026-12-02)
+
+- Approche A (analyse maison sur PDFium) pour les quatre formats.
+- Excel : `rust_xlsxwriter`.
+- Docling : gardé en réserve pour J9 (option de conversion avancée avec
+  modèle local).

@@ -47,12 +47,22 @@ pub enum Block {
     },
 }
 
+/// Position d'un bloc sur la page affichée et taille de son texte.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
+pub struct Frame {
+    /// Gauche, haut, droite, bas, en points.
+    pub rect: [f64; 4],
+    pub size: f64,
+}
+
 #[derive(Debug, Clone, Serialize)]
 pub struct PageLayout {
     pub number: u32,
     pub width: f64,
     pub height: f64,
     pub blocks: Vec<Block>,
+    /// Position de chaque bloc (même ordre que `blocks`).
+    pub frames: Vec<Frame>,
     /// Rectangles des images (points affichés) ; leurs pixels sont dans
     /// `images_png` quand l'appelant les demande.
     #[serde(skip)]
@@ -417,6 +427,189 @@ fn tables(r: &Rules) -> Vec<(Vec<f64>, Vec<f64>)> {
         .collect()
 }
 
+/// Morceaux d'une ligne séparés par un large blanc (cellules probables).
+fn segments(l: &Line<'_>) -> Vec<([f64; 2], String)> {
+    let mut out: Vec<([f64; 2], String)> = Vec::new();
+    let mut prev: Option<&Glyph> = None;
+    for g in &l.glyphs {
+        if g.text.trim().is_empty() {
+            continue;
+        }
+        let new = prev.is_none_or(|p| g.rect[0] - p.rect[2] > g.font_size.max(1.0) * 1.2);
+        if new {
+            out.push(([g.rect[0], g.rect[2]], String::new()));
+        } else if let (Some(last), Some(p)) = (out.last_mut(), prev) {
+            if g.rect[0] - p.rect[2] > g.font_size.max(1.0) * 0.25 {
+                last.1.push(' ');
+            }
+        }
+        if let Some(last) = out.last_mut() {
+            last.0[1] = last.0[1].max(g.rect[2]);
+            last.1.push_str(&g.text);
+        }
+        prev = Some(g);
+    }
+    out
+}
+
+/// Tableaux sans filets : au moins trois lignes consécutives découpées en
+/// colonnes qui s'alignent (gauche, droite ou centre, peu importe : on
+/// fusionne les intervalles occupés). Renvoie (indices des lignes, cellules).
+fn aligned_tables(lines: &[Line<'_>]) -> Vec<(Vec<usize>, Vec<Vec<String>>)> {
+    let segs: Vec<Vec<([f64; 2], String)>> = lines.iter().map(segments).collect();
+    let mut out = Vec::new();
+    let mut i = 0;
+    while i < lines.len() {
+        let mut j = i;
+        while j < lines.len()
+            && segs[j].len() >= 2
+            && (j == i || lines[j].rect[1] - lines[j - 1].rect[3] < lines[j].size.max(1.0) * 2.5)
+        {
+            j += 1;
+        }
+        if j - i >= 3 {
+            // Colonnes : union des intervalles occupés.
+            let mut spans: Vec<[f64; 2]> = segs[i..j].iter().flatten().map(|s| s.0).collect();
+            spans.sort_by(|a, b| a[0].total_cmp(&b[0]));
+            let mut cols: Vec<[f64; 2]> = Vec::new();
+            for sp in spans {
+                match cols.last_mut() {
+                    Some(c) if sp[0] <= c[1] + 2.0 => c[1] = c[1].max(sp[1]),
+                    _ => cols.push(sp),
+                }
+            }
+            let rows_n = j - i;
+            let markers = segs[i..j].iter().any(|r| {
+                r.first()
+                    .is_some_and(|c| list_marker(&format!("{} x", c.1)).is_some())
+            });
+            if cols.len() >= 3 || (cols.len() == 2 && rows_n >= 4 && !markers) {
+                let rows = segs[i..j]
+                    .iter()
+                    .map(|r| {
+                        let mut row = vec![String::new(); cols.len()];
+                        for (iv, text) in r {
+                            if let Some(c) = cols
+                                .iter()
+                                .position(|c| iv[0] >= c[0] - 0.5 && iv[1] <= c[1] + 0.5)
+                            {
+                                if !row[c].is_empty() {
+                                    row[c].push(' ');
+                                }
+                                row[c].push_str(text);
+                            }
+                        }
+                        row
+                    })
+                    .collect();
+                out.push(((i..j).collect(), rows));
+                i = j;
+                continue;
+            }
+        }
+        i = j.max(i + 1);
+    }
+    out
+}
+
+/// Gouttière verticale d'une mise en page sur deux colonnes, si elle existe.
+fn gutter(lines: &[Line<'_>], width: f64) -> Option<f64> {
+    if lines.len() < 10 {
+        return None;
+    }
+    let mut best: Option<(usize, f64)> = None;
+    let mut x = width * 0.3;
+    while x <= width * 0.7 {
+        let crossing = lines
+            .iter()
+            .filter(|l| l.rect[0] < x - 2.0 && l.rect[2] > x + 2.0)
+            .count();
+        if best.is_none_or(|(c, _)| crossing < c) {
+            best = Some((crossing, x));
+        }
+        x += 2.0;
+    }
+    let (crossing, x) = best?;
+    let left = lines.iter().filter(|l| l.rect[2] <= x).count();
+    let right = lines.iter().filter(|l| l.rect[0] >= x).count();
+    (crossing * 10 <= lines.len() && left >= 5 && right >= 5).then_some(x)
+}
+
+/// Zone à deux colonnes : gouttière et étendue verticale de la colonne
+/// de droite. Au-dessus et au-dessous, la page se lit en une colonne.
+#[derive(Clone, Copy)]
+struct Columns {
+    x: f64,
+    top: f64,
+    bottom: f64,
+}
+
+impl Columns {
+    fn detect(lines: &[Line<'_>], width: f64) -> Option<Columns> {
+        let x = gutter(lines, width)?;
+        let right: Vec<&Line<'_>> = lines.iter().filter(|l| l.rect[0] >= x - 2.0).collect();
+        let top = right.iter().map(|l| l.rect[1]).fold(f64::MAX, f64::min);
+        // Chaque colonne s'étend tant que ses lignes se suivent sans grand
+        // écart (un titre pleine page, plus bas, en est séparé).
+        let chain_end = |left: bool| {
+            let mut col: Vec<&Line<'_>> = lines
+                .iter()
+                .filter(|l| {
+                    if left {
+                        l.rect[2] <= x + 2.0
+                    } else {
+                        l.rect[0] >= x - 2.0
+                    }
+                })
+                .filter(|l| l.rect[3] > top)
+                .collect();
+            col.sort_by(|a, b| a.rect[1].total_cmp(&b.rect[1]));
+            let mut end = col.first().map_or(top, |l| l.rect[3]);
+            for w in col.windows(2) {
+                let gap = w[1].rect[1] - w[0].rect[3] > w[0].size.max(1.0) * 2.0;
+                let title = (w[1].size - w[0].size).abs() > w[0].size * 0.15;
+                if gap || title {
+                    break;
+                }
+                end = w[1].rect[3];
+            }
+            end
+        };
+        Some(Columns {
+            x,
+            top,
+            bottom: chain_end(true).max(chain_end(false)),
+        })
+    }
+
+    /// Clé de lecture : (zone, colonne, haut).
+    fn key(self, r: &[f64; 4]) -> (u8, u8, f64) {
+        let tol = 2.0;
+        if r[3] <= self.top + tol {
+            (0, 0, r[1])
+        } else if r[1] >= self.bottom - tol {
+            (2, 0, r[1])
+        } else {
+            (1, u8::from(r[0] >= self.x - tol), r[1])
+        }
+    }
+}
+
+fn sort_reading<T>(items: &mut [T], rect: impl Fn(&T) -> [f64; 4], cols: Option<Columns>) {
+    items.sort_by(|a, b| {
+        let (ra, rb) = (rect(a), rect(b));
+        match cols {
+            Some(c) => {
+                let (ka, kb) = (c.key(&ra), c.key(&rb));
+                ka.0.cmp(&kb.0)
+                    .then(ka.1.cmp(&kb.1))
+                    .then(ka.2.total_cmp(&kb.2))
+            }
+            None => ra[1].total_cmp(&rb[1]),
+        }
+    });
+}
+
 /// Mise en page de chaque page du document.
 pub fn analyze(input: &InputFile, with_images: bool) -> Result<Vec<PageLayout>> {
     let geometry = crate::document::open(input)?;
@@ -443,7 +636,7 @@ pub fn analyze(input: &InputFile, with_images: bool) -> Result<Vec<PageLayout>> 
             })
             .collect();
         // Tableaux : glyphes affectés aux cellules, retirés du texte courant.
-        let mut placed: Vec<(f64, Block)> = Vec::new();
+        let mut placed: Vec<(Frame, Block)> = Vec::new();
         let mut in_table = vec![false; glyphs.len()];
         let found = shapes(&page, &g);
         for (ys, xs) in tables(&found) {
@@ -468,7 +661,8 @@ pub fn analyze(input: &InputFile, with_images: bool) -> Result<Vec<PageLayout>> 
             }
             rows.retain(|r| r.iter().any(|c| !c.is_empty()));
             if !rows.is_empty() {
-                placed.push((ys[0], Block::Table { rows }));
+                let rect = [xs[0], ys[0], xs[xs.len() - 1], ys[ys.len() - 1]];
+                placed.push((Frame { rect, size: 0.0 }, Block::Table { rows }));
             }
         }
         let flow: Vec<&Glyph> = glyphs
@@ -486,7 +680,35 @@ pub fn analyze(input: &InputFile, with_images: bool) -> Result<Vec<PageLayout>> 
             0.6,
         );
         sizes.reverse();
-        let lines = lines_of(&flow);
+        let all_lines = lines_of(&flow);
+        // Tableaux sans filets, retirés du texte courant.
+        let mut consumed = vec![false; all_lines.len()];
+        for (idx, rows) in aligned_tables(&all_lines) {
+            let rect = idx
+                .iter()
+                .fold([f64::MAX, f64::MAX, f64::MIN, f64::MIN], |r, &k| {
+                    let l = &all_lines[k].rect;
+                    [
+                        r[0].min(l[0]),
+                        r[1].min(l[1]),
+                        r[2].max(l[2]),
+                        r[3].max(l[3]),
+                    ]
+                });
+            let size = idx.first().map_or(0.0, |&k| all_lines[k].size);
+            for k in idx {
+                consumed[k] = true;
+            }
+            placed.push((Frame { rect, size }, Block::Table { rows }));
+        }
+        let columns = Columns::detect(&all_lines, g.width);
+        let mut lines: Vec<Line<'_>> = all_lines
+            .into_iter()
+            .zip(consumed)
+            .filter(|(_, c)| !c)
+            .map(|(l, _)| l)
+            .collect();
+        sort_reading(&mut lines, |l| l.rect, columns);
         // Puce dessinée juste à gauche du début de ligne.
         let bulleted = |l: &Line<'_>| {
             found.bullets.iter().any(|b| {
@@ -504,7 +726,10 @@ pub fn analyze(input: &InputFile, with_images: bool) -> Result<Vec<PageLayout>> 
                 None => true,
                 Some(p) => {
                     let gap = l.rect[1] - p.rect[3];
-                    gap > p.size.max(l.size) * 0.7
+                    let zone = |r: &[f64; 4]| columns.map(|c| (c.key(r).0, c.key(r).1));
+                    zone(&l.rect) != zone(&p.rect)
+                        || gap < -p.size
+                        || gap > p.size.max(l.size) * 0.7
                         || (l.size - p.size).abs() > p.size * 0.1
                         || list_marker(&l.text()).is_some()
                         || bulleted(l)
@@ -519,7 +744,18 @@ pub fn analyze(input: &InputFile, with_images: bool) -> Result<Vec<PageLayout>> 
         }
         for grp in groups {
             let Some(first) = grp.first() else { continue };
-            let top = first.rect[1];
+            let rect = grp.iter().fold(first.rect, |r, l| {
+                [
+                    r[0].min(l.rect[0]),
+                    r[1].min(l.rect[1]),
+                    r[2].max(l.rect[2]),
+                    r[3].max(l.rect[3]),
+                ]
+            });
+            let frame = Frame {
+                rect,
+                size: first.size,
+            };
             let text = grp.iter().map(|l| l.text()).collect::<Vec<_>>().join(" ");
             let block = if let Some(level) = sizes
                 .iter()
@@ -548,7 +784,7 @@ pub fn analyze(input: &InputFile, with_images: bool) -> Result<Vec<PageLayout>> 
                     spans: spans_of(&grp, &links),
                 }
             };
-            placed.push((top, block));
+            placed.push((frame, block));
         }
         // Images : pixels extraits si demandés (même ordre de parcours).
         let mut images = Vec::new();
@@ -570,19 +806,24 @@ pub fn analyze(input: &InputFile, with_images: bool) -> Result<Vec<PageLayout>> 
                 .unwrap_or_else(|| image::DynamicImage::new_rgb8(1, 1));
             kept.push(pixels);
             placed.push((
-                b[1],
+                Frame {
+                    rect: *b,
+                    size: 0.0,
+                },
                 Block::Image {
                     index: kept.len() - 1,
                 },
             ));
         }
         let images = kept;
-        placed.sort_by(|a, b| a.0.total_cmp(&b.0));
+        sort_reading(&mut placed, |p| p.0.rect, columns);
+        let (frames, blocks) = placed.into_iter().unzip();
         out.push(PageLayout {
             number,
             width: g.width,
             height: g.height,
-            blocks: placed.into_iter().map(|(_, b)| b).collect(),
+            blocks,
+            frames,
             images,
         });
     }
