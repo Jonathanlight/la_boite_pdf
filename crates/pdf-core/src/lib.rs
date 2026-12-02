@@ -14,6 +14,7 @@ pub mod output;
 pub mod pades;
 pub mod pages;
 pub mod paginate;
+pub mod pdfa;
 pub mod progress;
 pub mod qpdf;
 pub mod secret;
@@ -29,6 +30,8 @@ pub mod workspace;
 pub mod anchors;
 #[cfg(feature = "pdfium")]
 pub mod raster;
+#[cfg(feature = "pdfium")]
+pub mod textlayer;
 
 pub use error::{Error, Result};
 pub use tool::{InputFile, Produced, RunContext, Tool, ToolMeta};

@@ -206,6 +206,23 @@ export interface RedactMatch {
   zones: RedactZone[];
 }
 
+export interface Difference {
+  kind: "added" | "removed" | "changed";
+  old_text: string;
+  new_text: string;
+  old_page: number | null;
+  new_page: number | null;
+  old_zones: RedactZone[];
+  new_zones: RedactZone[];
+}
+
+export interface Comparison {
+  differences: Difference[];
+  old_pages: number;
+  new_pages: number;
+  approximate: boolean;
+}
+
 export function isErrorPayload(e: unknown): e is ErrorPayload {
   return typeof e === "object" && e !== null && "code" in e && "message" in e;
 }
@@ -232,6 +249,7 @@ export const bridge = {
   detectContentBox: (input: InputFile, page: number) =>
     invoke<[number, number, number, number] | null>("detect_content_box", { input, page }),
   findRedactions: (input: InputFile, patterns: RedactPattern[]) => invoke<RedactMatch[]>("find_redactions", { input, patterns }),
+  comparePdfs: (old: InputFile, next: InputFile) => invoke<Comparison>("compare_pdfs", { old, new: next }),
   listFormFields: (input: InputFile) => invoke<FieldInfo[]>("list_form_fields", { input }),
   imagePreview: async (path: string) => new Uint8Array(await invoke<ArrayBuffer>("image_preview", { path })),
   vectorize: (path: string, options: VectorizeOptions) =>

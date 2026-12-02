@@ -89,6 +89,7 @@ pub fn run() {
             commands::detect_content_box,
             commands::vectorize_signature,
             commands::find_redactions,
+            commands::compare_pdfs,
             commands::list_form_fields,
             commands::image_preview,
             commands::submit_job,

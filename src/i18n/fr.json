@@ -167,7 +167,8 @@
     "vault_wrong_password": "Mot de passe incorrect.",
     "vault_weak_password": "Mot de passe trop court (6 caractères minimum).",
     "vault_locked": "La bibliothèque est verrouillée.",
-    "vault_auth_failed": "Authentification refusée."
+    "vault_auth_failed": "Authentification refusée.",
+    "not_conformant": "Le document ne peut pas être converti au niveau PDF/A demandé."
   },
   "warnings": {
     "output_not_encrypted": "Le fichier d'origine était protégé ; le fichier produit ne l'est pas.",
@@ -175,7 +176,8 @@
     "digital_signature_appended": "Modification ajoutée après la signature numérique : les lecteurs signaleront un changement postérieur à la signature.",
     "protection_kept": "La protection par mot de passe d'origine a été conservée.",
     "already_optimized": "Le fichier était déjà optimisé : une copie identique a été produite.",
-    "already_searchable": "Toutes les pages contenaient déjà du texte : aucune n'a été reconnue."
+    "already_searchable": "Toutes les pages contenaient déjà du texte : aucune n'a été reconnue.",
+    "pdfa_removed_content": "Des éléments interdits en PDF/A ont été retirés (voir le rapport)."
   },
   "home": {
     "title_all": "Tous les outils",
@@ -764,5 +766,48 @@
     "clean_metadata_hint": "Retire auteur, titre, XMP et pièces jointes du document.",
     "warning_title": "Irréversible.",
     "warning_body": "Le texte et les pixels sous les zones sont supprimés de la copie, pas seulement masqués. Les pages concernées ({{count}}) sont converties en image ; leur texte restant reste cherchable."
+  },
+  "compare": {
+    "swap": "Inverser les versions",
+    "mode": "Affichage",
+    "mode_side": "Côte à côte",
+    "mode_overlay": "Superposition",
+    "sync": "Défilement synchronisé",
+    "export": "Exporter le rapport",
+    "panel": "Différences",
+    "computing": "Comparaison en cours…",
+    "differences": "{{count}} différence(s)",
+    "previous": "Différence précédente",
+    "next": "Différence suivante",
+    "filter_all": "Toutes",
+    "filter_changed": "Modifiées",
+    "filter_added": "Ajouts",
+    "filter_removed": "Suppressions",
+    "kind_changed": "Modifié",
+    "kind_added": "Ajouté",
+    "kind_removed": "Supprimé",
+    "identical": "Aucune différence de texte.",
+    "approximate": "Documents très différents : la liste est approchée.",
+    "overlay_hint": "Superposition : en vert ce qui n'existe que dans la nouvelle version, en rouge ce qui n'existait que dans l'ancienne. Les pages sont comparées à numéro égal."
+  },
+  "pdf_images": {
+    "mode": "Contenu",
+    "mode_render": "Une image par page",
+    "mode_extract": "Images incorporées",
+    "format": "Format",
+    "dpi": "Résolution",
+    "dpi_hint": "72 ppp : écran ; 150 : document ; 300 : impression.",
+    "quality": "Qualité JPEG",
+    "note_render": "Chaque page sélectionnée devient une image. Plusieurs fichiers produits : l'option ZIP les regroupe.",
+    "note_extract": "Les images contenues dans le PDF sont extraites à leur taille d'origine. Une image répétée (logo) n'est extraite qu'une fois."
+  },
+  "pdfa": {
+    "level": "Niveau de conformité",
+    "hint_1b": "PDF/A-1b : le plus compatible (archives anciennes). Interdit la transparence, les calques et le JPEG 2000.",
+    "hint_2b": "PDF/A-2b : recommandé. Accepte la transparence et les calques.",
+    "hint_3b": "PDF/A-3b : comme 2b, et garde les pièces jointes (factures électroniques…).",
+    "what_title": "Ce que fait la conversion",
+    "what_body": "Incorpore les polices manquantes (polices Liberation, métriques compatibles), ajoute un profil de couleur sRGB et des métadonnées XMP, retire scripts, actions interdites et, en 1b et 2b, pièces jointes. Le fichier n'est produit que si le contrôle de conformité passe.",
+    "limits": "Non pris en charge : couleurs CMJN, polices à symboles ou composites non incorporées. Le contrôle intégré couvre les règles que la conversion traite ; un validateur complet (veraPDF) reste la référence."
   }
 }

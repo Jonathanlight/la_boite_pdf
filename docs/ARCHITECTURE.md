@@ -512,3 +512,35 @@ En CI, `LABOITEPDF_REQUIRE_PDFIUM=1` et `LABOITEPDF_REQUIRE_QPDF=1` font
 - `lopdf` charge le document entier en mémoire. Pour des PDF de plusieurs
   Go, il faudra un traitement en flux (via qpdf ou PDFium selon l'outil),
   à évaluer au J3 avec les mesures de performance.
+
+## Jalons
+
+J0 squelette · J1 signature visuelle · J2 signature par certificat ·
+J3 organiser · J4 optimiser et sécuriser · J5 convertir vers PDF et OCR ·
+J6 éditeur, formulaires, censure · J7 comparer, PDF/A, PDF → images,
+Markdown et Office · J8 flux de travail, CLI, numérisation, intégration
+système · J9 intelligence locale (Ollama), paquets, signature de code, doc ·
+**J10 connecteurs d'IA en ligne** (ajouté le 2026-12-02).
+
+### J10 — connecteurs d'IA en ligne (prévu)
+
+Tâches d'écriture sur le texte d'un PDF : améliorer, corriger
+(orthographe, grammaire), rédiger ou reformuler, résumer, traduire.
+Fournisseurs visés : Anthropic (Claude), Google (Gemini), OpenAI
+(ChatGPT), Alibaba (Qwen), Mistral, DeepSeek, et tout service compatible
+avec l'API OpenAI (adresse configurable).
+
+C'est la seule exception voulue au principe « aucun fichier ne quitte la
+machine ». Garde-fous :
+
+- désactivé par défaut, activé fournisseur par fournisseur ;
+- clés d'API fournies par l'utilisateur, rangées dans le trousseau
+  système (comme la clé du coffre), jamais écrites en clair ni
+  journalisées ;
+- aucun envoi sans action explicite ; avant chaque envoi, l'interface
+  montre le fournisseur, le modèle et l'extrait exact transmis (pas le
+  fichier entier par défaut) ;
+- le modèle local (J9) reste proposé en premier quand il est présent ;
+- les réponses sont des propositions : l'utilisateur les relit et les
+  applique (calques de l'éditeur ou export), jamais d'écriture
+  automatique dans le PDF.

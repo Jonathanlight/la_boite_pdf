@@ -10,6 +10,8 @@ import { IMAGES_DEFAULTS, ImagesOptions } from "./images/ImagesOptions";
 import { OCR_DEFAULTS, OcrOptions } from "./ocr/OcrOptions";
 import { OfficeInfo } from "./office/OfficeInfo";
 import { MERGE_DEFAULTS, MergeOptions } from "./merge/MergeOptions";
+import { PDFA_DEFAULTS, PdfaOptions } from "./pdfa/PdfaOptions";
+import { PDF_TO_IMAGES_DEFAULTS, PdfToImagesOptions } from "./pdf_to_images/PdfToImagesOptions";
 import { PAGE_NUMBER_DEFAULTS, PageNumberOptions } from "./page_numbers/PageNumberOptions";
 import { PROTECT_DEFAULTS, ProtectOptions, RepairInfo, UnlockInfo } from "./protect/ProtectOptions";
 import { ROTATE_DEFAULTS, RotateOptions } from "./rotate/RotateOptions";
@@ -73,6 +75,14 @@ export const TOOL_UI: Record<string, ToolUi> = {
   word_to_pdf: { Options: OfficeInfo, defaults: {}, suffix: "", accepts: ["doc", "docx", "odt", "rtf", "fodt"], requires: "libreoffice" },
   powerpoint_to_pdf: { Options: OfficeInfo, defaults: {}, suffix: "", accepts: ["ppt", "pptx", "odp", "fodp"], requires: "libreoffice" },
   excel_to_pdf: { Options: OfficeInfo, defaults: {}, suffix: "", accepts: ["xls", "xlsx", "ods", "csv", "fods"], requires: "libreoffice" },
+  pdf_to_pdfa: { Options: PdfaOptions, defaults: PDFA_DEFAULTS, suffix: "_pdfa" },
+  pdf_to_images: {
+    Options: PdfToImagesOptions,
+    defaults: PDF_TO_IMAGES_DEFAULTS,
+    suffix: "",
+    multiOutput: true,
+    ready: (o) => (o as { dpi: number }).dpi >= 36 && (o as { dpi: number }).dpi <= 600,
+  },
   ocr: { Options: OcrOptions, defaults: OCR_DEFAULTS, suffix: "_ocr", multiOutput: true, requires: "tesseract" },
   watermark: {
     Options: WatermarkOptions,

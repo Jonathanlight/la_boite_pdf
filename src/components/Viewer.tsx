@@ -45,6 +45,8 @@ export function Viewer({
   renderOverlay,
   onPageChange,
   goTo,
+  onScrollRatio,
+  scrollTo,
 }: {
   path: string;
   onLoaded?: (pageCount: number) => void;
@@ -53,6 +55,9 @@ export function Viewer({
   onPageChange?: (page: number) => void;
   /** Défile jusqu'à cette page quand la valeur change. */
   goTo?: { page: number; seq: number };
+  /** Défilement relatif (0 à 1), pour synchroniser deux visionneuses. */
+  onScrollRatio?: (ratio: number) => void;
+  scrollTo?: { ratio: number; seq: number };
 }) {
   const { t } = useTranslation();
   const [doc, setDoc] = useState<PDFDocumentProxy | null>(null);
@@ -129,6 +134,31 @@ export function Viewer({
     }
   }, [goTo, doc, virtualizer]);
 
+  // Défilement synchronisé : on ignore l'événement produit par scrollTo.
+  const applied = useRef(-1);
+  const ignoreNext = useRef(false);
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el || !scrollTo || scrollTo.seq === applied.current) return;
+    applied.current = scrollTo.seq;
+    const max = el.scrollHeight - el.clientHeight;
+    const top = Math.round(scrollTo.ratio * max);
+    if (Math.abs(el.scrollTop - top) > 1) {
+      ignoreNext.current = true;
+      el.scrollTop = top;
+    }
+  }, [scrollTo]);
+  const onScroll = () => {
+    const el = scroller.current;
+    if (!el || !onScrollRatio) return;
+    if (ignoreNext.current) {
+      ignoreNext.current = false;
+      return;
+    }
+    const max = el.scrollHeight - el.clientHeight;
+    onScrollRatio(max > 0 ? el.scrollTop / max : 0);
+  };
+
   const step = useCallback((dir: 1 | -1) => {
     setZoom((z) => {
       const now = z === "fit" ? fitWidth / 612 : z;
@@ -178,7 +208,7 @@ export function Viewer({
         </div>
       </div>
 
-      <div ref={scroller} tabIndex={0} className="min-h-0 flex-1 overflow-auto bg-canvas outline-none" data-selectable>
+      <div ref={scroller} tabIndex={0} onScroll={onScroll} className="min-h-0 flex-1 overflow-auto bg-canvas outline-none" data-selectable>
         {error ? (
           <div className="flex h-full flex-col items-center justify-center gap-2 p-8 text-center">
             <Icon d={ICONS.alert} size={28} className="text-danger" />

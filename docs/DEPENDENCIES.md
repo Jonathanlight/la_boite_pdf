@@ -45,6 +45,8 @@ aucune licence GPL ou AGPL.
 | tracing / tracing-subscriber | 0.1 / 0.3 | MIT | journaux | active |
 | svgtypes | 0.16 | MIT OR Apache-2.0 | analyse des chemins et transforms SVG (signatures) | active (resvg) |
 | regex | 1.13 (fonctionnalité `pdfium`) | MIT OR Apache-2.0 | recherche à censurer (texte, e-mail, téléphone, IBAN) ; taille des automates bornée à 1 Mio, pas de retour arrière exponentiel | active (rust-lang) |
+| similar | 2.7 (fonctionnalité `pdfium`) | Apache-2.0 | différences de texte (Comparer), avec délai maximal | active (mitsuhiko) |
+| ttf-parser | 0.25 | MIT OR Apache-2.0 | métriques des polices Liberation incorporées (PDF/A) | active (harfbuzz) |
 | roxmltree | 0.21 | MIT OR Apache-2.0 | lecture XML du SVG, sans entités externes | active |
 | visioncortex | 0.9 | MIT OR Apache-2.0 | vectorisation des signatures importées | active |
 | base64 | 0.22 | MIT OR Apache-2.0 | export de la bibliothèque, aperçu PNG | active |
@@ -83,6 +85,9 @@ Choix écartés :
 | qpdf | 12.x | Apache-2.0 | paquets officiels | chiffrement, réparation, linéarisation (J4) ; `qpdf --check` dans les tests |
 | Tesseract + tessdata fra/eng | 5.x | Apache-2.0 | à empaqueter au J5 | OCR |
 | LibreOffice | 25.x | MPL-2.0 | à empaqueter au J5 (processus séparé, non modifié) | Office → PDF |
+
+| Polices Liberation (Sans, Serif, Mono ; 12 styles) | 2.1.5 | SIL OFL 1.1 (`crates/pdf-core/assets/fonts/LICENSE-Liberation.txt`) | [liberationfonts/liberation-fonts](https://github.com/liberationfonts/liberation-fonts), archive SHA-256 `7191c669…f25d0` | incorporées dans les PDF/A à la place de Helvetica, Times, Courier et apparentées (métriques compatibles) ; ~4,4 Mo dans le binaire. L'OFL autorise l'incorporation dans des documents. |
+| veraPDF (CI seulement) | 1.30.3, image Docker `verapdf/cli` | GPL-3.0+ / MPL-2.0 | [veraPDF](https://verapdf.org) | validation des sorties PDF/A en CI ; ni embarqué ni distribué |
 
 Note sur les empreintes de PDFium : elles ont été relevées au premier
 téléchargement, le 2026-12-02. Elles détectent toute modification

@@ -17,6 +17,7 @@ export type Screen =
   | { name: "edit"; path: string }
   | { name: "forms"; path: string }
   | { name: "redact"; path: string }
+  | { name: "compare"; oldPath: string; newPath: string }
   | { name: "library" }
   | { name: "html" };
 
