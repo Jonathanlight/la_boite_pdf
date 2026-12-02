@@ -2,12 +2,18 @@
 //! `sign-vault`. Aucune logique PDF ici.
 
 mod commands;
+mod grants;
 mod sidecars;
 mod state;
+mod vault;
 
-use tauri::{Manager, RunEvent};
+use std::sync::Arc;
 
+use tauri::{DragDropEvent, Manager, RunEvent, WindowEvent};
+
+use crate::grants::Grants;
 use crate::state::AppState;
+use crate::vault::VaultState;
 
 pub fn run() {
     tracing_subscriber::fmt()
@@ -23,6 +29,7 @@ pub fn run() {
         .setup(|app| {
             let paths = app.path();
             let cache = paths.app_cache_dir()?;
+            let data = paths.app_data_dir()?;
             let resources = paths.resource_dir().ok();
             if let Some(dir) = resources.as_deref() {
                 // PDFium est livré dans les ressources de l'app.
@@ -40,17 +47,53 @@ pub fn run() {
                 );
             }
             app.manage(state);
+            app.manage(Arc::new(Grants::new(&data)));
+            let vault = VaultState::new(&data);
+            VaultState::spawn_auto_lock(Arc::clone(&vault), app.handle().clone());
+            app.manage(vault);
             Ok(())
+        })
+        .on_window_event(|window, event| {
+            // Un fichier déposé dans la fenêtre devient accessible. Ce
+            // gestionnaire s'exécute avant que l'interface ne puisse
+            // demander à le lire.
+            if let WindowEvent::DragDrop(DragDropEvent::Drop { paths, .. }) = event {
+                if let Some(grants) = window.try_state::<Arc<Grants>>() {
+                    grants.grant(paths.iter().cloned());
+                }
+            }
         })
         .invoke_handler(tauri::generate_handler![
             commands::list_tools,
             commands::sidecar_status,
+            commands::pick_files,
+            commands::pick_folder,
+            commands::pick_save_path,
+            commands::recent_files,
+            commands::add_recent,
             commands::inspect_pdf,
+            commands::detect_anchors,
+            commands::vectorize_signature,
             commands::submit_job,
             commands::cancel_job,
             commands::pdf_size,
             commands::read_pdf_range,
             commands::reveal_in_folder,
+            vault::vault_status,
+            vault::vault_unlock,
+            vault::vault_lock,
+            vault::vault_activity,
+            vault::vault_list,
+            vault::vault_get,
+            vault::vault_add,
+            vault::vault_update,
+            vault::vault_touch,
+            vault::vault_duplicate,
+            vault::vault_delete,
+            vault::vault_reorder,
+            vault::vault_set_lock,
+            vault::vault_export,
+            vault::vault_import,
         ])
         .build(tauri::generate_context!());
 
@@ -66,6 +109,9 @@ pub fn run() {
         if let RunEvent::Exit = event {
             if let Some(state) = handle.try_state::<AppState>() {
                 state.shutdown();
+            }
+            if let Some(vault) = handle.try_state::<Arc<VaultState>>() {
+                vault.lock();
             }
         }
     });

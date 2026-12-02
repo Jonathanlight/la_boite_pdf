@@ -4,7 +4,10 @@
 
 pub mod crypto;
 pub mod error;
+pub mod export;
+pub mod kdf;
 pub mod keys;
+pub mod lock;
 pub mod vault;
 
 pub use error::{Result, VaultError};

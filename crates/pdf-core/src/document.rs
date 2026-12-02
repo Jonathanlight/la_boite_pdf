@@ -79,9 +79,16 @@ pub fn inspect(input: &InputFile) -> Result<PdfInfo> {
         page_count: u32::try_from(doc.get_pages().len()).unwrap_or(u32::MAX),
         version: doc.version.clone(),
         encrypted: pdf.was_encrypted,
-        has_digital_signature: acroform.is_some_and(|af| has_signature_field(doc, af)),
+        has_digital_signature: has_digital_signature(doc),
         has_acroform: acroform.is_some(),
     })
+}
+
+/// Le document contient au moins un champ de signature numérique rempli.
+pub fn has_digital_signature(doc: &Document) -> bool {
+    catalog(doc)
+        .and_then(|c| deref_dict(doc, c.get(b"AcroForm").ok()))
+        .is_some_and(|af| has_signature_field(doc, af))
 }
 
 fn catalog(doc: &Document) -> Option<&Dictionary> {

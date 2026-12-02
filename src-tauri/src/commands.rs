@@ -1,25 +1,36 @@
-//! Commandes exposées à l'interface.
+//! Commandes exposées à l'interface. Tout chemin reçu de l'interface est
+//! vérifié par la liste blanche (`grants`).
 
 use std::fs::File;
 use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use pdf_core::anchors::{self, Anchor};
 use pdf_core::document::{self, PdfInfo};
 use pdf_core::error::ErrorPayload;
 use pdf_core::jobs::{JobEvent, JobId, JobRequest};
 use pdf_core::output::OutputSettings;
 use pdf_core::tool::ToolMeta;
+use pdf_core::vectorize::{self, VectorizeOptions, Vectorized};
 use pdf_core::{tools, Error, InputFile};
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, State};
+use tauri_plugin_dialog::DialogExt;
 
+use crate::grants::Grants;
 use crate::sidecars::SidecarStatus;
 use crate::state::AppState;
 
 /// Erreur renvoyée à l'interface : `{ code, message }`.
 #[derive(Debug, Serialize)]
 pub struct CmdError(ErrorPayload);
+
+impl CmdError {
+    pub fn new(code: &'static str, message: String) -> Self {
+        CmdError(ErrorPayload { code, message })
+    }
+}
 
 impl From<Error> for CmdError {
     fn from(e: Error) -> Self {
@@ -33,6 +44,15 @@ pub const JOB_EVENT: &str = "job-event";
 
 /// Taille maximale d'un bloc lu par `read_pdf_range` (8 Mo).
 const MAX_CHUNK: u32 = 8 * 1024 * 1024;
+
+async fn blocking<T: Send + 'static>(
+    f: impl FnOnce() -> Result<T, Error> + Send + 'static,
+) -> CmdResult<T> {
+    tauri::async_runtime::spawn_blocking(f)
+        .await
+        .map_err(|e| CmdError::from(Error::Internal(e.to_string())))?
+        .map_err(CmdError::from)
+}
 
 #[derive(Serialize)]
 pub struct ToolInfo {
@@ -57,25 +77,140 @@ pub fn sidecar_status(state: State<'_, AppState>) -> Vec<SidecarStatus> {
     state.sidecars.clone()
 }
 
+// ---------- Choix de fichiers (alimentent la liste blanche) ----------
+
+fn to_paths(files: Option<Vec<tauri_plugin_dialog::FilePath>>) -> Vec<PathBuf> {
+    files
+        .unwrap_or_default()
+        .into_iter()
+        .filter_map(|f| f.into_path().ok())
+        .collect()
+}
+
 #[tauri::command]
-pub async fn inspect_pdf(input: InputFile) -> CmdResult<PdfInfo> {
-    tauri::async_runtime::spawn_blocking(move || document::inspect(&input))
-        .await
-        .map_err(|e| Error::Internal(e.to_string()))?
-        .map_err(Into::into)
+pub async fn pick_files(
+    app: AppHandle,
+    grants: State<'_, Arc<Grants>>,
+    extensions: Vec<String>,
+    multiple: bool,
+) -> CmdResult<Vec<PathBuf>> {
+    let exts: Vec<&str> = extensions.iter().map(String::as_str).collect();
+    let dialog = app
+        .dialog()
+        .file()
+        .add_filter(extensions.join(", ").to_uppercase(), &exts);
+    let picked = if multiple {
+        to_paths(dialog.blocking_pick_files())
+    } else {
+        to_paths(dialog.blocking_pick_file().map(|f| vec![f]))
+    };
+    grants.grant(picked.iter().cloned());
+    Ok(picked)
+}
+
+#[tauri::command]
+pub async fn pick_folder(
+    app: AppHandle,
+    grants: State<'_, Arc<Grants>>,
+) -> CmdResult<Option<PathBuf>> {
+    let picked = to_paths(app.dialog().file().blocking_pick_folder().map(|f| vec![f]));
+    grants.grant(picked.iter().cloned());
+    Ok(picked.into_iter().next())
+}
+
+#[tauri::command]
+pub async fn pick_save_path(
+    app: AppHandle,
+    grants: State<'_, Arc<Grants>>,
+    default_name: String,
+    extension: String,
+) -> CmdResult<Option<PathBuf>> {
+    let picked = to_paths(
+        app.dialog()
+            .file()
+            .set_file_name(&default_name)
+            .add_filter(extension.to_uppercase(), &[extension.as_str()])
+            .blocking_save_file()
+            .map(|f| vec![f]),
+    );
+    // Le fichier n'existe pas encore : on autorise son dossier.
+    grants.grant(
+        picked
+            .iter()
+            .filter_map(|p| p.parent().map(Path::to_path_buf)),
+    );
+    Ok(picked.into_iter().next())
+}
+
+#[tauri::command]
+pub fn recent_files(grants: State<'_, Arc<Grants>>) -> Vec<PathBuf> {
+    grants.recents()
+}
+
+#[tauri::command]
+pub fn add_recent(grants: State<'_, Arc<Grants>>, path: PathBuf) -> CmdResult<()> {
+    let p = grants.check(&path)?;
+    grants.add_recent(&p);
+    Ok(())
+}
+
+// ---------- PDF ----------
+
+fn checked_input(grants: &Grants, mut input: InputFile) -> Result<InputFile, Error> {
+    input.path = grants.check(&input.path)?;
+    Ok(input)
+}
+
+#[tauri::command]
+pub async fn inspect_pdf(grants: State<'_, Arc<Grants>>, input: InputFile) -> CmdResult<PdfInfo> {
+    let input = checked_input(&grants, input)?;
+    blocking(move || document::inspect(&input)).await
+}
+
+#[tauri::command]
+pub async fn detect_anchors(
+    grants: State<'_, Arc<Grants>>,
+    input: InputFile,
+    page: u32,
+) -> CmdResult<Vec<Anchor>> {
+    let input = checked_input(&grants, input)?;
+    blocking(move || anchors::detect(&input, page)).await
+}
+
+#[tauri::command]
+pub async fn vectorize_signature(
+    grants: State<'_, Arc<Grants>>,
+    path: PathBuf,
+    options: VectorizeOptions,
+) -> CmdResult<Vectorized> {
+    let path = grants.check(&path)?;
+    blocking(move || vectorize::vectorize(&path, &options)).await
 }
 
 #[tauri::command]
 pub fn submit_job(
     app: AppHandle,
     state: State<'_, AppState>,
+    grants: State<'_, Arc<Grants>>,
     tool_id: String,
     inputs: Vec<InputFile>,
     options: serde_json::Value,
     output: OutputSettings,
 ) -> CmdResult<JobId> {
     let tool = tools::find(&tool_id).ok_or(Error::UnknownTool(tool_id))?;
+    let inputs = inputs
+        .into_iter()
+        .map(|i| checked_input(&grants, i))
+        .collect::<Result<Vec<_>, _>>()?;
+    if let Some(dir) = &output.dir {
+        grants.check(dir)?;
+    }
+    let grants = Arc::clone(&grants);
     let sink = Arc::new(move |event: JobEvent| {
+        // Les fichiers produits deviennent accessibles (aperçu, dossier).
+        if let JobEvent::TaskSucceeded { outputs, .. } = &event {
+            grants.grant(outputs.iter().cloned());
+        }
         if let Err(e) = app.emit(JOB_EVENT, &event) {
             tracing::warn!("événement de tâche non transmis : {e}");
         }
@@ -98,22 +233,23 @@ pub fn cancel_job(state: State<'_, AppState>, job: JobId) -> CmdResult<bool> {
     Ok(state.queue()?.cancel(job))
 }
 
-fn ensure_pdf_path(path: &Path) -> Result<(), Error> {
+fn ensure_pdf_path(grants: &Grants, path: &Path) -> Result<PathBuf, Error> {
+    let path = grants.check(path)?;
     let is_pdf = path
         .extension()
         .is_some_and(|e| e.eq_ignore_ascii_case("pdf"));
     if !is_pdf || !path.is_file() {
         return Err(Error::MalformedPdf {
-            path: path.to_path_buf(),
+            path,
             detail: "fichier PDF attendu".into(),
         });
     }
-    Ok(())
+    Ok(path)
 }
 
 #[tauri::command]
-pub fn pdf_size(path: PathBuf) -> CmdResult<u64> {
-    ensure_pdf_path(&path)?;
+pub fn pdf_size(grants: State<'_, Arc<Grants>>, path: PathBuf) -> CmdResult<u64> {
+    let path = ensure_pdf_path(&grants, &path)?;
     let meta = std::fs::metadata(&path).map_err(|e| Error::io(&path, e))?;
     Ok(meta.len())
 }
@@ -122,13 +258,14 @@ pub fn pdf_size(path: PathBuf) -> CmdResult<u64> {
 /// gros fichier en entier en mémoire.
 #[tauri::command]
 pub async fn read_pdf_range(
+    grants: State<'_, Arc<Grants>>,
     path: PathBuf,
     offset: u64,
     length: u32,
 ) -> CmdResult<tauri::ipc::Response> {
-    ensure_pdf_path(&path)?;
+    let path = ensure_pdf_path(&grants, &path)?;
     let length = length.min(MAX_CHUNK);
-    let bytes = tauri::async_runtime::spawn_blocking(move || -> Result<Vec<u8>, Error> {
+    let bytes = blocking(move || {
         let mut f = File::open(&path).map_err(|e| Error::io(&path, e))?;
         f.seek(SeekFrom::Start(offset))
             .map_err(|e| Error::io(&path, e))?;
@@ -138,14 +275,18 @@ pub async fn read_pdf_range(
             .map_err(|e| Error::io(&path, e))?;
         Ok(buf)
     })
-    .await
-    .map_err(|e| Error::Internal(e.to_string()))??;
+    .await?;
     Ok(tauri::ipc::Response::new(bytes))
 }
 
 #[tauri::command]
-pub fn reveal_in_folder(app: AppHandle, path: PathBuf) -> CmdResult<()> {
+pub fn reveal_in_folder(
+    app: AppHandle,
+    grants: State<'_, Arc<Grants>>,
+    path: PathBuf,
+) -> CmdResult<()> {
     use tauri_plugin_opener::OpenerExt;
+    let path = grants.check(&path)?;
     app.opener()
         .reveal_item_in_dir(&path)
         .map_err(|e| Error::Internal(e.to_string()).into())

@@ -73,10 +73,14 @@ fn item_aad(id: &Uuid) -> Vec<u8> {
 impl Vault {
     /// Ouvre (ou crée) le coffre situé dans `dir`.
     pub fn open(dir: impl Into<PathBuf>, keys: &dyn KeyProvider) -> Result<Self> {
+        Self::open_with_key(dir, keys.load_or_create()?)
+    }
+
+    /// Ouvre le coffre avec une clé déjà obtenue (déverrouillage biométrique).
+    pub fn open_with_key(dir: impl Into<PathBuf>, key: MasterKey) -> Result<Self> {
         let dir = dir.into();
         let items_dir = dir.join("items");
         fs::create_dir_all(&items_dir).map_err(|e| VaultError::io(&items_dir, e))?;
-        let key = keys.load_or_create()?;
 
         let index_path = dir.join(INDEX_FILE);
         let index = match fs::read(&index_path) {
@@ -88,6 +92,15 @@ impl Vault {
             Err(e) => return Err(VaultError::io(index_path, e)),
         };
         Ok(Vault { dir, key, index })
+    }
+
+    pub fn dir(&self) -> &Path {
+        &self.dir
+    }
+
+    /// Clé maîtresse du coffre ouvert (pour activer le verrouillage).
+    pub fn master_key(&self) -> &MasterKey {
+        &self.key
     }
 
     pub fn list(&self) -> &[ItemMeta] {
@@ -126,6 +139,34 @@ impl Vault {
         let path = self.item_path(&id);
         let data = fs::read(&path).map_err(|e| VaultError::io(&path, e))?;
         crypto::open(&self.key, &data, &item_aad(&id))
+    }
+
+    /// Copie un élément, placée juste après l'original.
+    pub fn duplicate(&mut self, id: Uuid, suffix: &str) -> Result<ItemMeta> {
+        let original = self.meta(id).cloned().ok_or(VaultError::NotFound)?;
+        let content = self.read(id)?;
+        let mut copy = self.add(
+            original.kind,
+            &format!("{}{suffix}", original.name),
+            &content,
+        )?;
+        let attrs = original.attrs.clone();
+        self.update_meta(copy.id, |m| m.attrs = attrs)?;
+        copy.attrs = original.attrs;
+        let mut order: Vec<Uuid> = self
+            .index
+            .items
+            .iter()
+            .map(|m| m.id)
+            .filter(|i| *i != copy.id)
+            .collect();
+        let pos = order
+            .iter()
+            .position(|i| *i == id)
+            .map_or(order.len(), |p| p + 1);
+        order.insert(pos, copy.id);
+        self.reorder(&order)?;
+        Ok(copy)
     }
 
     pub fn update_meta(&mut self, id: Uuid, f: impl FnOnce(&mut ItemMeta)) -> Result<()> {
@@ -183,7 +224,7 @@ impl Vault {
 /// Écrit dans un fichier voisin puis renomme : un plantage ne laisse jamais
 /// un fichier à moitié écrit. Seules des données déjà chiffrées passent
 /// par ici.
-fn write_atomic(path: &Path, data: &[u8]) -> Result<()> {
+pub(crate) fn write_atomic(path: &Path, data: &[u8]) -> Result<()> {
     let tmp = path.with_extension(format!("tmp-{}", Uuid::new_v4()));
     let mut f = OpenOptions::new()
         .write(true)
