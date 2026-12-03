@@ -31,5 +31,23 @@ cargo run -p pdf-cli -- tools
 cargo run -p pdf-cli -- rotate --options '{"angle":"90"}' -o sortie/ a.pdf b.pdf
 ```
 
-Documentation : [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md),
-[`docs/DEPENDENCIES.md`](docs/DEPENDENCIES.md).
+Flux de travail : `cargo run -p pdf-cli -- run flux.json -o sortie/ *.pdf`.
+
+## Publication
+
+L'installeur macOS (DMG, Apple Silicon) embarque PDFium, qpdf, Tesseract
+(fra, eng) et LibreOffice. Les installeurs Windows et Linux ne sont pas
+construits en CI pour l'instant (scripts conservés). Il est construit par
+`.github/workflows/release.yml` (tag `v*` ou lancement manuel) :
+`scripts/package-sidecars.sh` / `.ps1` préparent les composants (empreintes
+vérifiées), `scripts/mac-finalize.sh` insère LibreOffice, signe et fait
+notariser sous macOS. Signature et notarisation n'ont lieu que si les
+secrets correspondants existent (liste en tête du workflow).
+
+## Documentation
+
+- [Outils](docs/outils/README.md) : une page par outil (générée par
+  `node scripts/gen-tool-docs.mjs`).
+- [Architecture](docs/ARCHITECTURE.md), [dépendances et licences](docs/DEPENDENCIES.md),
+  [étude des conversions depuis PDF](docs/etude-conversion-depuis-pdf.md),
+  [évaluation PAdES](docs/pades-evaluation.md).

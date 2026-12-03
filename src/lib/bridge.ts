@@ -253,6 +253,8 @@ export interface OpenRequest {
 export interface Prefs {
   output_dir: string | null;
   language: "fr" | "en" | null;
+  intelligence: boolean;
+  auto_update: boolean;
 }
 
 export function isErrorPayload(e: unknown): e is ErrorPayload {
@@ -301,6 +303,9 @@ export const bridge = {
       cb(e.payload);
     }),
   scanPreview: async (path: string, enhance: ScanEnhance) => new Uint8Array(await invoke<ArrayBuffer>("scan_preview", { path, enhance })),
+  llmModels: () => invoke<{ name: string; size: number }[]>("llm_models", { port: null }),
+  updateCheck: () => invoke<{ version: string; notes: string | null } | null>("update_check"),
+  updateInstall: () => invoke<null>("update_install"),
   prefsGet: () => invoke<Prefs>("prefs_get"),
   prefsSet: (prefs: Prefs) => invoke<Prefs>("prefs_set", { prefs }),
   launchRequest: () => invoke<OpenRequest | null>("launch_request"),

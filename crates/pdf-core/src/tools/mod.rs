@@ -14,6 +14,8 @@ pub mod forms;
 #[cfg(feature = "pdfium")]
 pub mod from_pdf;
 pub mod images_to_pdf;
+#[cfg(feature = "pdfium")]
+pub mod intelligence;
 pub mod merge;
 #[cfg(feature = "pdfium")]
 pub mod ocr;
@@ -73,6 +75,10 @@ pub fn registry() -> Vec<Arc<dyn DynTool>> {
         Arc::new(from_pdf::POWERPOINT),
         #[cfg(feature = "pdfium")]
         Arc::new(from_pdf::EXCEL),
+        #[cfg(feature = "pdfium")]
+        Arc::new(intelligence::Summarize),
+        #[cfg(feature = "pdfium")]
+        Arc::new(intelligence::Translate),
     ]
 }
 

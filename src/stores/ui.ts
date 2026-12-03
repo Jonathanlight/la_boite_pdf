@@ -79,7 +79,7 @@ export const useUi = create<UiState>((set) => ({
   setOpened: (opened) => {
     set({ opened });
   },
-  prefs: { output_dir: null, language: null },
+  prefs: { output_dir: null, language: null, intelligence: false, auto_update: false },
   setPrefs: (prefs) => {
     set({ prefs });
   },

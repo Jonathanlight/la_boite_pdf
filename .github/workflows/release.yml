@@ -1,0 +1,188 @@
+name: Publication
+
+# Construit l'installeur macOS (Apple Silicon) avec tous les composants
+# embarqués (PDFium, qpdf, Tesseract + fra/eng, LibreOffice). Les
+# installeurs Windows et Linux ne sont pas construits en CI pour l'instant
+# (décision du 2026-12-03) ; leurs scripts restent dans `scripts/`. Sur un tag v*, crée une
+# publication en brouillon. Signature et notarisation : seulement si les
+# secrets existent (sinon, paquets non signés et avertissement).
+#
+# Secrets facultatifs :
+#   APPLE_CERTIFICATE (p12 en base64), APPLE_CERTIFICATE_PASSWORD,
+#   APPLE_SIGNING_IDENTITY, APPLE_ID, APPLE_PASSWORD (mot de passe
+#   d'application), APPLE_TEAM_ID ; WINDOWS_CERTIFICATE (pfx en base64),
+#   WINDOWS_CERTIFICATE_PASSWORD ; TAURI_SIGNING_PRIVATE_KEY,
+#   TAURI_SIGNING_PRIVATE_KEY_PASSWORD (mises à jour).
+# Variable facultative : UPDATER_PUBKEY (clé publique des mises à jour).
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+  # Toute modification de l'empaquetage est vérifiée dans sa PR.
+  pull_request:
+    paths:
+      - ".github/workflows/release.yml"
+      - "scripts/package-sidecars.*"
+      - "scripts/mac-finalize.sh"
+      - "src-tauri/tauri.release.conf.json"
+      - "src-tauri/packaging/**"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            platform: mac-arm64
+            bundles: app
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
+    env:
+      TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+      HAS_APPLE_CERT: ${{ secrets.APPLE_CERTIFICATE != '' }}
+      HAS_WINDOWS_CERT: ${{ secrets.WINDOWS_CERTIFICATE != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+
+      - name: Dépendances système (Linux)
+        if: runner.os == 'Linux'
+        timeout-minutes: 20
+        run: |
+          # Délais réseau courts et nouvelles tentatives : un miroir figé échoue vite.
+          APT="-o Acquire::Retries=5 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30"
+          sudo apt-get $APT update
+          sudo apt-get $APT install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libsoup-3.0-dev libdbus-1-dev rpm tesseract-ocr
+
+      - name: Composants embarqués (macOS, Linux)
+        if: runner.os != 'Windows'
+        run: scripts/package-sidecars.sh ${{ matrix.platform }}
+      - name: Composants embarqués (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: scripts/package-sidecars.ps1
+
+      - name: Configuration de publication
+        shell: bash
+        env:
+          UPDATER_PUBKEY: ${{ vars.UPDATER_PUBKEY }}
+        run: |
+          conf=src-tauri/tauri.release.conf.json
+          # LibreOffice : dossier complet (Windows, Linux) ; inséré après coup sous macOS.
+          if [ "${{ runner.os }}" != "macOS" ]; then
+            jq '.bundle.resources["resources/sidecars/libreoffice"] = "sidecars/libreoffice"' $conf > $conf.tmp && mv $conf.tmp $conf
+          fi
+          if [ -n "$UPDATER_PUBKEY" ] && [ -n "$TAURI_SIGNING_PRIVATE_KEY" ]; then
+            jq --arg k "$UPDATER_PUBKEY" '.bundle.createUpdaterArtifacts = true | .plugins.updater = { pubkey: $k, endpoints: ["https://github.com/Jonathanlight/la_boite_pdf/releases/latest/download/latest.json"] }' $conf > $conf.tmp && mv $conf.tmp $conf
+          else
+            echo "::warning::Pas de clé de mise à jour : paquets sans mise à jour automatique."
+          fi
+          cat $conf
+
+      - name: Certificat (Windows)
+        if: runner.os == 'Windows' && env.HAS_WINDOWS_CERT == 'true'
+        shell: pwsh
+        env:
+          WINDOWS_CERTIFICATE: ${{ secrets.WINDOWS_CERTIFICATE }}
+          WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+        run: |
+          $pfx = Join-Path $env:RUNNER_TEMP "cert.pfx"
+          [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:WINDOWS_CERTIFICATE))
+          $pw = ConvertTo-SecureString $env:WINDOWS_CERTIFICATE_PASSWORD -AsPlainText -Force
+          $cert = Import-PfxCertificate -FilePath $pfx -CertStoreLocation Cert:\CurrentUser\My -Password $pw
+          $conf = "src-tauri/tauri.release.conf.json"
+          $json = Get-Content $conf | ConvertFrom-Json
+          $json.bundle | Add-Member -Force windows @{ certificateThumbprint = $cert.Thumbprint; digestAlgorithm = "sha256"; timestampUrl = "http://timestamp.digicert.com" }
+          $json | ConvertTo-Json -Depth 10 | Set-Content $conf
+
+      - name: Certificat (macOS)
+        if: runner.os == 'macOS' && env.HAS_APPLE_CERT == 'true'
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+        run: |
+          KC=$RUNNER_TEMP/build.keychain
+          security create-keychain -p ci "$KC"
+          security set-keychain-settings "$KC"
+          security unlock-keychain -p ci "$KC"
+          echo "$APPLE_CERTIFICATE" | base64 --decode > $RUNNER_TEMP/cert.p12
+          security import $RUNNER_TEMP/cert.p12 -k "$KC" -P "$APPLE_CERTIFICATE_PASSWORD" -T /usr/bin/codesign
+          security list-keychains -d user -s "$KC" $(security list-keychains -d user | tr -d '"')
+          security set-key-partition-list -S apple-tool:,apple: -s -k ci "$KC"
+
+      - name: Construction
+        shell: bash
+        run: npx tauri build --bundles ${{ matrix.bundles }} --config src-tauri/tauri.release.conf.json
+
+      - name: Finalisation (macOS)
+        if: runner.os == 'macOS'
+        env:
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: scripts/mac-finalize.sh
+
+      - name: Contrôle du contenu
+        shell: bash
+        run: |
+          case "${{ runner.os }}" in
+            macOS) R="$(find target/release/bundle/macos -maxdepth 1 -name '*.app' | head -1)/Contents/Resources"
+                   EXPECT="pdfium/libpdfium.dylib sidecars/qpdf/bin/qpdf sidecars/tesseract/tesseract sidecars/tesseract/tessdata/fra.traineddata sidecars/LibreOffice.app/Contents/MacOS/soffice licenses/PDFium.txt" ;;
+            Windows) R="target/release"
+                   EXPECT="pdfium/pdfium.dll sidecars/qpdf/bin/qpdf.exe sidecars/tesseract/tesseract.exe sidecars/tesseract/tessdata/fra.traineddata sidecars/libreoffice/program/soffice.exe licenses/PDFium.txt" ;;
+            Linux) R="$(dirname "$(find target/release/bundle/deb -path '*/sidecars' -type d | head -1)")"
+                   EXPECT="pdfium/libpdfium.so sidecars/qpdf/bin/qpdf sidecars/tesseract/tesseract sidecars/tesseract/tessdata/fra.traineddata sidecars/libreoffice/program/soffice licenses/PDFium.txt" ;;
+          esac
+          echo "Ressources : $R"
+          missing=0
+          for f in $EXPECT; do
+            if [ -e "$R/$f" ]; then echo "✓ $f"; else echo "::error::absent du paquet : $f"; missing=1; fi
+          done
+          du -sh target/release/bundle/*/* 2>/dev/null | sort -h | tail -8 || true
+          exit $missing
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: laboitepdf-${{ matrix.platform }}
+          path: |
+            target/release/bundle/*.dmg
+            target/release/bundle/macos/*.app.tar.gz
+            target/release/bundle/nsis/*.exe
+            target/release/bundle/msi/*.msi
+            target/release/bundle/deb/*.deb
+            target/release/bundle/rpm/*.rpm
+            target/release/bundle/appimage/*.AppImage
+            target/release/bundle/**/*.sig
+          if-no-files-found: warn
+          retention-days: 7
+
+  publish:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+      - uses: actions/checkout@v4
+        with:
+          path: src
+      - name: Manifeste des mises à jour
+        run: node src/scripts/updater-manifest.mjs dist "${GITHUB_REF_NAME}" "https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}" > dist/latest.json || rm -f dist/latest.json
+      - name: Publication en brouillon
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" --draft --generate-notes $(find dist -type f ! -name '*.sig')

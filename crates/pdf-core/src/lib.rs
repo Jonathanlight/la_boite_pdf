@@ -8,6 +8,7 @@ pub mod error;
 pub mod forms;
 pub mod geometry;
 pub mod jobs;
+pub mod llm;
 pub mod metrics;
 pub mod output;
 #[cfg(feature = "pades")]

@@ -19,6 +19,11 @@ pub struct Prefs {
     pub output_dir: Option<PathBuf>,
     /// `fr`, `en`, ou `None` : langue du système.
     pub language: Option<String>,
+    /// Outils d'intelligence locale (Ollama) : désactivés par défaut.
+    pub intelligence: bool,
+    /// Rechercher les mises à jour au démarrage : désactivé par défaut
+    /// (aucune connexion sans action de l'utilisateur).
+    pub auto_update: bool,
 }
 
 pub struct PrefsState {
@@ -43,6 +48,12 @@ impl PrefsState {
             file,
             prefs: Mutex::new(prefs),
         })
+    }
+}
+
+impl PrefsState {
+    pub fn get(&self) -> Prefs {
+        self.prefs.lock().clone()
     }
 }
 

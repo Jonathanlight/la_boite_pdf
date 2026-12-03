@@ -15,7 +15,7 @@ export interface ToolEntry {
 }
 
 /** Outils réellement branchés (présents dans le registre Rust). */
-export const IMPLEMENTED = new Set(["rotate", "sign", "merge", "split", "organize", "page_numbers", "crop", "compress", "repair", "protect", "unlock", "watermark", "images_to_pdf", "word_to_pdf", "powerpoint_to_pdf", "excel_to_pdf", "html_to_pdf", "ocr", "edit", "forms", "redact", "compare", "pdf_to_images", "pdf_to_pdfa", "pdf_to_markdown", "pdf_to_word", "pdf_to_powerpoint", "pdf_to_excel", "workflows", "scan"]);
+export const IMPLEMENTED = new Set(["rotate", "sign", "merge", "split", "organize", "page_numbers", "crop", "compress", "repair", "protect", "unlock", "watermark", "images_to_pdf", "word_to_pdf", "powerpoint_to_pdf", "excel_to_pdf", "html_to_pdf", "ocr", "edit", "forms", "redact", "compare", "pdf_to_images", "pdf_to_pdfa", "pdf_to_markdown", "pdf_to_word", "pdf_to_powerpoint", "pdf_to_excel", "workflows", "scan", "summarize", "translate"]);
 
 export const CATALOG: ToolEntry[] = [
   { id: "sign", category: "security", milestone: 1, featured: true, icon: "M4 20h4L19 9l-4-4L4 16zM13 7l4 4M3 21h18" },

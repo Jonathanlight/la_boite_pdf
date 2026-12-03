@@ -516,6 +516,40 @@ Performance mesurée en version optimisée : fusion de 100 PDF de 10 pages en
   l'Explorateur Windows (hooks NSIS, HKCU). Préférences persistantes
   (`prefs.rs`) : dossier de sortie par défaut, langue.
 
+## Intelligence locale, paquets, mises à jour (J9)
+
+- **Résumer, Traduire** (`tools/intelligence.rs`, client `llm.rs`) :
+  Ollama sur 127.0.0.1 uniquement (HTTP écrit à la main, réponses
+  découpées gérées). Désactivés par défaut : la préférence
+  `intelligence` est vérifiée côté Rust (outil seul ou étape d'un flux),
+  et Ollama n'est interrogé qu'à l'ouverture de l'outil. Résumé : texte
+  reconstruit, découpé (≈ 9 000 caractères), résumé de chaque morceau puis
+  synthèse. Traduction : segments d'une page envoyés ensemble (marqueurs
+  `<<n>>`, repli bloc par bloc), objets texte d'origine retirés (PDFium),
+  traduction réécrite à sa place en Liberation Sans, taille réduite
+  jusqu'à 40 % pour tenir ; texte imbriqué dans un XObject : fond blanc
+  puis traduction (avertissement).
+- **Paquets** (`.github/workflows/release.yml`) : macOS arm64 (DMG)
+  seulement, depuis le 2026-12-03 (Windows et Linux : scripts conservés,
+  non construits en CI ; derniers essais : doublon de ressource signalé
+  par WiX et par le bundler rpm de Tauri, non résolu). Composants
+  embarqués préparés par `scripts/package-sidecars.*` (empreintes
+  SHA-256) : PDFium, qpdf 12.4.2 (binaires officiels), Tesseract 5 +
+  tessdata_fast eng/fra/osd (UB Mannheim sous Windows ; Homebrew rendu
+  autonome sous macOS ; paquets de la distribution avec bibliothèques
+  copiées sous Linux), LibreOffice 26.2.7 (images officielles). Sous macOS,
+  LibreOffice.app est insérée après la construction (`ditto`, signature de
+  The Document Foundation conservée), puis l'app est signée et la DMG
+  notarisée si les identifiants Apple sont fournis.
+- **Mises à jour** (`updates.rs`, `tauri-plugin-updater`) : le module
+  n'est activé que dans les paquets construits avec une clé publique.
+  Aucune recherche par défaut : au démarrage seulement si l'utilisateur
+  l'a activée, sinon sur clic. Paquets signés (clé minisign de Tauri),
+  manifeste `latest.json` généré à la publication.
+- **Documentation** : une page par outil dans `docs/outils/`, générée à
+  partir de la CLI (`scripts/gen-tool-docs.mjs`). « À propos » liste les
+  composants et leurs licences ; les textes complets sont installés.
+
 ## Composants externes
 
 Ils sont détectés au démarrage (`src-tauri/src/sidecars.rs`), d'abord dans
