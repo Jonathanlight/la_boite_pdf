@@ -1,7 +1,9 @@
 name: Publication
 
-# Construit les installeurs avec tous les composants embarqués (PDFium,
-# qpdf, Tesseract + fra/eng, LibreOffice). Sur un tag v*, crée une
+# Construit l'installeur macOS (Apple Silicon) avec tous les composants
+# embarqués (PDFium, qpdf, Tesseract + fra/eng, LibreOffice). Les
+# installeurs Windows et Linux ne sont pas construits en CI pour l'instant
+# (décision du 2026-12-03) ; leurs scripts restent dans `scripts/`. Sur un tag v*, crée une
 # publication en brouillon. Signature et notarisation : seulement si les
 # secrets existent (sinon, paquets non signés et avertissement).
 #
@@ -38,12 +40,6 @@ jobs:
           - os: macos-latest
             platform: mac-arm64
             bundles: app
-          - os: windows-2022
-            platform: win-x64
-            bundles: nsis,msi
-          - os: ubuntu-22.04
-            platform: linux-x64
-            bundles: deb,rpm,appimage
     runs-on: ${{ matrix.os }}
     timeout-minutes: 120
     env:
