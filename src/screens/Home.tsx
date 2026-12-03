@@ -155,7 +155,8 @@ export function Home() {
       ) : (
         <ul className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-3">
           {tools.map((tool, i) => {
-            const disabledAi = tool.category === "intelligence" && !prefs.intelligence;
+            // L'assistant sert aussi les services en ligne : jamais grisé.
+            const disabledAi = tool.category === "intelligence" && tool.id !== "assistant" && !prefs.intelligence;
             const available = isAvailable(tool.id) && !disabledAi;
             return (
               <li key={tool.id} className="animate-in" style={{ animationDelay: `${Math.min(i, 12) * 15}ms` }}>
@@ -168,6 +169,7 @@ export function Home() {
                     else if (tool.id === "compare") void openCompare();
                     else if (tool.id === "workflows") go({ name: "workflows" });
                     else if (tool.id === "scan") go({ name: "scan" });
+                    else if (tool.id === "assistant") go({ name: "assistant", path: null });
                     else go({ name: "tool", toolId: tool.id });
                   }}
                   className={`flex h-full min-h-24 w-full flex-col gap-2.5 rounded-xl border border-line bg-surface p-4 text-left transition-all hover:-translate-y-px hover:border-line-strong hover:shadow-card ${

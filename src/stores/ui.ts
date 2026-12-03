@@ -21,7 +21,8 @@ export type Screen =
   | { name: "library" }
   | { name: "html" }
   | { name: "workflows" }
-  | { name: "scan" };
+  | { name: "scan" }
+  | { name: "assistant"; path: string | null };
 
 export type ThemePref = "system" | "light" | "dark";
 

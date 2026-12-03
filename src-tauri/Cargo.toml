@@ -34,6 +34,9 @@ url = "2"
 qrcodegen = "1.8"
 tauri-plugin-single-instance = "2.5"
 tauri-plugin-updater = "2.14"
+keyring.workspace = true
+reqwest = { version = "0.13", default-features = false, features = ["json", "rustls-no-provider"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std"] }
 
 [dev-dependencies]
 tempfile.workspace = true

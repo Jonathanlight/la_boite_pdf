@@ -631,7 +631,7 @@ Markdown et Office · J8 flux de travail, CLI, numérisation, intégration
 système · J9 intelligence locale (Ollama), paquets, signature de code, doc ·
 **J10 connecteurs d'IA en ligne** (ajouté le 2026-12-02).
 
-### J10 — connecteurs d'IA en ligne (prévu)
+### J10 — connecteurs d'IA en ligne (réalisé)
 
 Tâches d'écriture sur le texte d'un PDF : améliorer, corriger
 (orthographe, grammaire), rédiger ou reformuler, résumer, traduire.
@@ -653,3 +653,15 @@ machine ». Garde-fous :
 - les réponses sont des propositions : l'utilisateur les relit et les
   applique (calques de l'éditeur ou export), jamais d'écriture
   automatique dans le PDF.
+
+Réalisation : `src-tauri/src/cloud_ai.rs` (reqwest + rustls, vérification
+des certificats par le système). Configuration des fournisseurs dans
+`ai-providers.json` (sans clé), clés dans le trousseau (service
+`com.jonathanlight.laboitepdf.ai`). `ai_preview` construit la requête
+exacte sans connexion ; `ai_run` l'envoie (HTTPS obligatoire, sauf vers
+cet ordinateur), journal limité au fournisseur et à la taille. Formats :
+Messages API (Anthropic), `generateContent` (Gemini), `chat/completions`
+(OpenAI, Qwen, Mistral, DeepSeek, service compatible). Écran Assistant :
+blocs du PDF (`page_blocks`) ou texte libre ; résultat modifiable,
+copiable, enregistrable, ou appliqué à une copie du PDF par l'outil local
+`rewrite` (un paragraphe par bloc, même moteur que la traduction).

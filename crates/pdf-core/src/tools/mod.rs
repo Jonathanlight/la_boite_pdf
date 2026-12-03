@@ -79,6 +79,8 @@ pub fn registry() -> Vec<Arc<dyn DynTool>> {
         Arc::new(intelligence::Summarize),
         #[cfg(feature = "pdfium")]
         Arc::new(intelligence::Translate),
+        #[cfg(feature = "pdfium")]
+        Arc::new(intelligence::Rewrite),
     ]
 }
 

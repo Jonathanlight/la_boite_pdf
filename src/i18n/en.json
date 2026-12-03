@@ -141,6 +141,10 @@
     "translate": {
       "name": "Translate",
       "description": "With a local model, layout preserved."
+    },
+    "assistant": {
+      "name": "AI assistant",
+      "description": "Improve, correct, write, translate: local model or online service."
     }
   },
   "errors": {
@@ -932,5 +936,59 @@
     "principle": "All processing happens on this computer: no file is uploaded, no account, no telemetry. The network is only used when you ask (HTML from a URL, updates if you enable them, receiving from your phone on the local network).",
     "licenses": "Components and licenses",
     "license_files": "Full license texts are installed with the application (“licenses” folder)."
+  },
+  "assistant": {
+    "no_pdf": "No PDF: free text",
+    "open_pdf": "Open a PDF…",
+    "source": "Text to process",
+    "free_placeholder": "Paste or type a text, or open a PDF to pick blocks.",
+    "pick_blocks": "Check the blocks to process ({{count}} selected).",
+    "heading": "heading",
+    "task": "Task",
+    "task_improve": "Improve",
+    "task_correct": "Correct",
+    "task_rewrite": "Rephrase",
+    "task_draft": "Write",
+    "task_summarize": "Summarize",
+    "task_translate": "Translate",
+    "instructions_improve": "Optional instructions (tone, audience…)",
+    "instructions_correct": "Optional instructions",
+    "instructions_rewrite": "How to rephrase? (shorter, more formal…)",
+    "instructions_draft": "What should be written? (e.g. a reminder letter based on this contract)",
+    "instructions_summarize": "Optional instructions (length, points to keep…)",
+    "instructions_translate": "Optional instructions (formality, terminology…)",
+    "language": "Language",
+    "model": "Model",
+    "local": "On this computer · {{model}}",
+    "prepare": "Review then send…",
+    "run_local": "Run (on this computer)",
+    "no_provider": "No model available. Enable local intelligence (Ollama) or an online service with its key, in Preferences.",
+    "result": "Proposal",
+    "result_placeholder": "The result appears here; you can edit it before using it.",
+    "copy": "Copy",
+    "save_txt": "Save as .txt…",
+    "apply": "Apply to the PDF (copy)",
+    "mismatch": "{{got}} paragraph(s) for {{want}} block(s): adjust the text to have one per block.",
+    "review_note": "An AI can be wrong: proofread before use. The original PDF is never modified.",
+    "saved": "Text saved: {{name}}",
+    "confirm_title": "Sending to an online service",
+    "confirm_body": "The text below ({{count}} characters) will be sent to {{provider}} ({{host}}), model {{model}}. It leaves this computer and is subject to that service's terms.",
+    "system_prompt": "Instruction sent to the model",
+    "cancel": "Cancel",
+    "send": "Send to {{host}}"
+  },
+  "cloud": {
+    "open": "Online AI services…",
+    "title": "Online AI services",
+    "warning": "Exception to “100% local”: an online service receives the text you choose to send, after confirmation each time. Off by default. API keys are kept in the system keychain and never shown again.",
+    "base_url": "Service address",
+    "key": "API key",
+    "key_placeholder": "API key",
+    "save_key": "Save key",
+    "key_saved": "Key saved in the keychain",
+    "forget_key": "Forget key",
+    "model_placeholder": "Model name",
+    "load_models": "Load models",
+    "load_models_hint": "Queries the service (connection) to list available models."
   }
 }

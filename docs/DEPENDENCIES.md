@@ -38,6 +38,8 @@ aucune licence GPL ou AGPL.
 | clap | 4.6 | MIT OR Apache-2.0 | CLI | active |
 | zip | 9 (deflate via zlib-rs) | MIT | sortie ZIP des fichiers multiples | active |
 | qrcodegen | 1.8 | MIT | QR code du mode « depuis le mobile » | stable (implémentation de référence de Nayuki) |
+| reqwest | 0.13 (rustls, sans fournisseur ; déjà présent via le module de mise à jour) | MIT OR Apache-2.0 | appels HTTPS aux services d'IA en ligne (J10), sur action explicite | active |
+| rustls | 0.23 (ring) | Apache-2.0 / MIT / ISC | TLS des appels ci-dessus | active |
 | tauri-plugin-updater | 2.14 | MIT OR Apache-2.0 | mises à jour signées, désactivées par défaut | officiel Tauri |
 | tauri-plugin-single-instance | 2.5 | MIT OR Apache-2.0 | instance unique, fichiers transmis par « Ouvrir avec » | officiel Tauri |
 | url | 2 | MIT OR Apache-2.0 | validation des adresses (HTML → PDF) | active |

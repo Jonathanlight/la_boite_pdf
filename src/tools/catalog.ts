@@ -15,7 +15,7 @@ export interface ToolEntry {
 }
 
 /** Outils réellement branchés (présents dans le registre Rust). */
-export const IMPLEMENTED = new Set(["rotate", "sign", "merge", "split", "organize", "page_numbers", "crop", "compress", "repair", "protect", "unlock", "watermark", "images_to_pdf", "word_to_pdf", "powerpoint_to_pdf", "excel_to_pdf", "html_to_pdf", "ocr", "edit", "forms", "redact", "compare", "pdf_to_images", "pdf_to_pdfa", "pdf_to_markdown", "pdf_to_word", "pdf_to_powerpoint", "pdf_to_excel", "workflows", "scan", "summarize", "translate"]);
+export const IMPLEMENTED = new Set(["rotate", "sign", "merge", "split", "organize", "page_numbers", "crop", "compress", "repair", "protect", "unlock", "watermark", "images_to_pdf", "word_to_pdf", "powerpoint_to_pdf", "excel_to_pdf", "html_to_pdf", "ocr", "edit", "forms", "redact", "compare", "pdf_to_images", "pdf_to_pdfa", "pdf_to_markdown", "pdf_to_word", "pdf_to_powerpoint", "pdf_to_excel", "workflows", "scan", "summarize", "translate", "assistant"]);
 
 export const CATALOG: ToolEntry[] = [
   { id: "sign", category: "security", milestone: 1, featured: true, icon: "M4 20h4L19 9l-4-4L4 16zM13 7l4 4M3 21h18" },
@@ -54,6 +54,7 @@ export const CATALOG: ToolEntry[] = [
   { id: "redact", category: "security", milestone: 6, icon: "M4 6h16M4 12h10M4 18h16M16 10h4v4h-4z" },
   { id: "compare", category: "security", milestone: 7, icon: "M4 4h7v16H4zM13 4h7v16h-7zM7 9h1M16 12h1" },
 
+  { id: "assistant", category: "intelligence", milestone: 10, icon: "M12 3l1.8 4.6L18 9.4l-4.2 1.8L12 16l-1.8-4.8L6 9.4l4.2-1.8zM18.5 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8zM5.5 15l.6 1.4 1.4.6-1.4.6-.6 1.4-.6-1.4L3.5 17l1.4-.6z" },
   { id: "summarize", category: "intelligence", milestone: 9, icon: "M4 6h16M4 10h12M4 14h16M4 18h8" },
   { id: "translate", category: "intelligence", milestone: 9, icon: "M4 5h8M8 3v2M5 13c3-2 5-5 5-8M7 9c1 2 3 3.5 5 4M13 21l4-9 4 9M14.5 18h5" },
 ];

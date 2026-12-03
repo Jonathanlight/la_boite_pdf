@@ -194,3 +194,48 @@ fn summary_is_written_as_markdown() {
         .unwrap_err();
     assert_eq!(err.code(), "missing_component");
 }
+
+#[test]
+fn rewrite_replaces_only_the_chosen_block() {
+    if !pdfium() {
+        return;
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let src = plain_pdf(dir.path());
+    let pages = pdf_core::layout::analyze(&InputFile::new(&src), false).unwrap();
+    let k = pages[0].blocks.iter().position(|b| matches!(b, pdf_core::layout::Block::Paragraph { spans } if spans.iter().any(|s| s.text.contains("loyer")))).unwrap();
+    let f = pages[0].frames[k];
+    let o = pdf_core::tools::intelligence::RewriteOptions {
+        edits: vec![pdf_core::tools::intelligence::BlockEdit {
+            page: 1,
+            rect: f.rect,
+            size: f.size,
+            heading: false,
+            text: "Le loyer est payé le 5 de chaque mois.".into(),
+        }],
+    };
+    let tool = pdf_core::tools::intelligence::Rewrite;
+    tool.validate(&o).unwrap();
+    let ctx = RunContext {
+        progress: &NoProgress,
+        cancel: &CancelToken::new(),
+        scratch: dir.path(),
+    };
+    let out = tool.run(&[InputFile::new(&src)], &o, &ctx).unwrap();
+    let text = raster::page_texts(&InputFile::new(&out[0].path))
+        .unwrap()
+        .concat();
+    assert!(
+        text.contains("payé le 5")
+            && !text.contains("chaque mois.Le locataire")
+            && !text.contains("paie le loyer"),
+        "{text}"
+    );
+    assert!(
+        text.contains("Contrat de location") && text.contains("Le bail dure trois ans."),
+        "{text}"
+    );
+    assert!(tool
+        .validate(&pdf_core::tools::intelligence::RewriteOptions::default())
+        .is_err());
+}
