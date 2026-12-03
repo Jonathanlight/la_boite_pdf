@@ -35,8 +35,9 @@ Flux de travail : `cargo run -p pdf-cli -- run flux.json -o sortie/ *.pdf`.
 
 ## Publication
 
-Les installeurs (DMG, MSI/NSIS, deb/rpm/AppImage) embarquent PDFium, qpdf,
-Tesseract (fra, eng) et LibreOffice. Ils sont construits par
+L'installeur macOS (DMG, Apple Silicon) embarque PDFium, qpdf, Tesseract
+(fra, eng) et LibreOffice. Les installeurs Windows et Linux ne sont pas
+construits en CI pour l'instant (scripts conservés). Il est construit par
 `.github/workflows/release.yml` (tag `v*` ou lancement manuel) :
 `scripts/package-sidecars.sh` / `.ps1` préparent les composants (empreintes
 vérifiées), `scripts/mac-finalize.sh` insère LibreOffice, signe et fait

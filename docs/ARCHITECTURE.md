@@ -529,8 +529,10 @@ Performance mesurée en version optimisée : fusion de 100 PDF de 10 pages en
   traduction réécrite à sa place en Liberation Sans, taille réduite
   jusqu'à 40 % pour tenir ; texte imbriqué dans un XObject : fond blanc
   puis traduction (avertissement).
-- **Paquets** (`.github/workflows/release.yml`) : macOS arm64 (DMG),
-  Windows x64 (NSIS, MSI), Linux x64 (deb, rpm, AppImage). Composants
+- **Paquets** (`.github/workflows/release.yml`) : macOS arm64 (DMG)
+  seulement, depuis le 2026-12-03 (Windows et Linux : scripts conservés,
+  non construits en CI ; derniers essais : doublon de ressource signalé
+  par WiX et par le bundler rpm de Tauri, non résolu). Composants
   embarqués préparés par `scripts/package-sidecars.*` (empreintes
   SHA-256) : PDFium, qpdf 12.4.2 (binaires officiels), Tesseract 5 +
   tessdata_fast eng/fra/osd (UB Mannheim sous Windows ; Homebrew rendu
