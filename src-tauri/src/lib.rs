@@ -130,6 +130,7 @@ pub fn run() {
             commands::compare_pdfs,
             commands::list_form_fields,
             commands::image_preview,
+            commands::image_to_pdf,
             commands::submit_job,
             commands::cancel_job,
             commands::pdf_size,

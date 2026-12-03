@@ -11,12 +11,13 @@ import { JobQueue } from "@/components/JobQueue";
 import { PageGrid } from "@/components/PageGrid";
 import { PageThumb } from "@/components/PageThumb";
 import { bridge, isErrorPayload, type PdfInfo } from "@/lib/bridge";
+import { imagePreview } from "@/components/edit/EditOverlay";
 import { forgetDocument } from "@/lib/render";
 import { useJobs } from "@/stores/jobs";
 import { usePasswords } from "@/stores/passwords";
 import { baseName, useUi } from "@/stores/ui";
 import { CATALOG, isAvailable } from "@/tools/catalog";
-import { TOOL_UI } from "@/tools/registry";
+import { isImagePath, TOOL_UI } from "@/tools/registry";
 
 interface FileItem {
   path: string;
@@ -44,6 +45,22 @@ async function inspect(path: string): Promise<FileItem> {
   }
 }
 
+/** Aperçu d'une image d'entrée (outils PDF qui acceptent aussi les images). */
+function ImageThumb({ path, className }: { path: string; className: string }) {
+  const [src, setSrc] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    imagePreview(path).then(
+      (u) => { if (alive) setSrc(u); },
+      () => { if (alive) setFailed(true); },
+    );
+    return () => { alive = false; };
+  }, [path]);
+  if (failed) return <div className={`${className} flex items-center justify-center bg-danger-soft text-danger`}><Icon d={ICONS.alert} size={20} /></div>;
+  return src ? <img src={src} alt="" className={`${className} object-contain`} /> : <div className={`${className} animate-pulse bg-sunken`} />;
+}
+
 export function ToolScreen({ toolId, initialFiles }: { toolId: string; initialFiles?: string[] }) {
   const { t } = useTranslation();
   const { go, addRecent } = useUi();
@@ -54,6 +71,8 @@ export function ToolScreen({ toolId, initialFiles }: { toolId: string; initialFi
   const available = isAvailable(toolId) && ui !== undefined && !aiDisabled;
   const accepts = ui?.accepts ?? ["pdf"];
   const pdfInput = accepts.includes("pdf");
+  /** Fichier à inspecter comme un PDF (une image passe telle quelle au cœur). */
+  const isPdfFile = useCallback((path: string) => pdfInput && !isImagePath(path), [pdfInput]);
   const [missing, setMissing] = useState<string | null>(null);
   useEffect(() => {
     if (!ui?.requires) return;
@@ -87,17 +106,18 @@ export function ToolScreen({ toolId, initialFiles }: { toolId: string; initialFi
       fresh.forEach((p) => known.current.add(p));
       setFiles((prev) => [...prev, ...fresh.map((path) => ({ path }))]);
       setSelected((s) => s ?? fresh[0] ?? null);
-      if (!pdfInput) return;
+      const pdfs = fresh.filter(isPdfFile);
+      if (pdfs.length === 0) return;
       // Inspection séquentielle : une seule demande de mot de passe à la fois.
       void (async () => {
-        for (const p of fresh) {
+        for (const p of pdfs) {
           addRecent(p);
           const item = await inspect(p);
           setFiles((cur) => cur.map((f) => (f.path === p ? item : f)));
         }
       })();
     },
-    [addRecent, pdfInput],
+    [addRecent, isPdfFile],
   );
 
   // Fichiers transmis par le système (menu contextuel, « Ouvrir avec »).
@@ -109,7 +129,7 @@ export function ToolScreen({ toolId, initialFiles }: { toolId: string; initialFi
 
   const { hovering, rejected, choose } = useFileDrop(accepts, addFiles);
 
-  const ready = files.filter((f) => (pdfInput ? f.info : !f.error));
+  const ready = files.filter((f) => (isPdfFile(f.path) ? f.info : !f.error));
   const selectedItem = files.find((f) => f.path === selected) ?? files[0];
 
   const run = async () => {
@@ -229,7 +249,9 @@ export function ToolScreen({ toolId, initialFiles }: { toolId: string; initialFi
                           }`}
                         >
                           {ui.combined && <span className="absolute top-1 left-2 rounded bg-surface px-1.5 text-[11px] font-semibold text-muted shadow-card">{index + 1}</span>}
-                          {!pdfInput ? (
+                          {isImagePath(f.path) ? (
+                            <ImageThumb path={f.path} className="h-[102px] w-[72px] rounded-[3px] bg-surface shadow-[0_1px_3px_rgb(0_0_0/0.18)]" />
+                          ) : !isPdfFile(f.path) ? (
                             <div className="flex h-[102px] w-[72px] items-center justify-center rounded-[3px] bg-surface text-[11px] font-bold uppercase text-subtle shadow-[0_1px_3px_rgb(0_0_0/0.18)]">
                               {f.path.split(".").pop()}
                             </div>
@@ -244,8 +266,8 @@ export function ToolScreen({ toolId, initialFiles }: { toolId: string; initialFi
                           )}
                           <span className="w-full truncate text-center text-xs font-medium" title={f.path}>{baseName(f.path)}</span>
                           <span className={`text-[11px] ${f.error ? "text-danger" : "text-subtle"}`}>
-                            {!pdfInput
-                              ? ""
+                            {!isPdfFile(f.path)
+                              ? isImagePath(f.path) && pdfInput ? t("files.image_page") : ""
                               : f.info
                               ? f.info.encrypted
                                 ? `${t("files.locked")} · ${t("files.pages", { count: f.info.page_count })}`
@@ -282,8 +304,13 @@ export function ToolScreen({ toolId, initialFiles }: { toolId: string; initialFi
                   </ul>
                 </div>
                 <div className="min-h-0 flex-1 bg-canvas">
-                  {pdfInput && selectedItem?.info && (
+                  {selectedItem && isPdfFile(selectedItem.path) && selectedItem.info && (
                     <PageGrid key={selectedItem.path} path={selectedItem.path} pageCount={selectedItem.info.page_count} thumbWidth={120} />
+                  )}
+                  {selectedItem && pdfInput && isImagePath(selectedItem.path) && (
+                    <div className="flex h-full items-center justify-center p-8">
+                      <ImageThumb key={selectedItem.path} path={selectedItem.path} className="max-h-full max-w-full bg-white shadow-[0_4px_20px_rgb(0_0_0/0.18)]" />
+                    </div>
                   )}
                 </div>
               </>

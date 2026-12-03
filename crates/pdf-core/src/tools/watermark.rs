@@ -163,7 +163,7 @@ impl Tool for Watermark {
             id: "watermark",
             category: Category::Edit,
             input_mode: InputMode::PerFile,
-            accepts: &["pdf"],
+            accepts: super::images_to_pdf::PDF_OR_IMAGES,
             default_suffix: "_filigrane",
             path_options: &["mark.path"],
         }

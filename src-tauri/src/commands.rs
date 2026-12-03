@@ -462,6 +462,11 @@ pub fn submit_job(
     if let Some(dir) = &output.dir {
         grants.check(dir)?;
     }
+    // Image ouverte dans Signer ou Modifier : sortie à côté de l'image.
+    let mut output = output;
+    if output.dir.is_none() {
+        output.dir = inputs.first().and_then(|i| grants.origin_dir(&i.path));
+    }
     let grants = Arc::clone(&grants);
     let sink = Arc::new(move |event: JobEvent| {
         // Les fichiers produits deviennent accessibles (aperçu, dossier).
@@ -557,6 +562,27 @@ pub async fn image_preview(
     let path = grants.check(&path)?;
     let png = blocking(move || tools::images_to_pdf::thumbnail_png(&path, 1024)).await?;
     Ok(tauri::ipc::Response::new(png))
+}
+
+/// Image ouverte dans Signer ou Modifier : mise en page A4 dans un PDF
+/// temporaire (dossier de travail), que l'écran manipule comme un PDF. Le
+/// fichier garde le nom de l'image ; il disparaît avec le dossier de travail.
+#[tauri::command]
+pub async fn image_to_pdf(
+    state: State<'_, AppState>,
+    grants: State<'_, Arc<Grants>>,
+    path: PathBuf,
+) -> CmdResult<PathBuf> {
+    let path = grants.check(&path)?;
+    let dir = state
+        .queue()?
+        .workspace()
+        .join(format!("image-{}", uuid::Uuid::new_v4()));
+    let image = path.clone();
+    let pdf = blocking(move || tools::images_to_pdf::image_as_pdf(&path, &dir)).await?;
+    grants.grant([pdf.clone()]);
+    grants.set_origin(&pdf, &image);
+    Ok(pdf)
 }
 
 #[tauri::command]

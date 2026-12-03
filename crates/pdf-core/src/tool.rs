@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 use crate::error::{Error, Result};
 use crate::progress::{CancelToken, Progress};
 use crate::secret::Password;
+use crate::tools::images_to_pdf::{image_as_pdf, is_image, IMAGE_EXTENSIONS};
 
 /// Fichier d'entrée d'un outil. Le mot de passe n'est jamais sérialisé : un
 /// flux de travail exporté en JSON ne peut pas le contenir.
@@ -129,6 +130,11 @@ pub trait DynTool: Send + Sync {
     ) -> Result<Vec<Produced>>;
 }
 
+/// Outil qui travaille sur des PDF mais accepte aussi des images.
+fn takes_images(meta: &ToolMeta) -> bool {
+    meta.accepts.contains(&"pdf") && meta.accepts.iter().any(|e| IMAGE_EXTENSIONS.contains(e))
+}
+
 fn parse_options<T: Tool>(tool: &T, options: &serde_json::Value) -> Result<T::Options> {
     let parsed: T::Options = if options.is_null() {
         T::Options::default()
@@ -159,6 +165,21 @@ impl<T: Tool> DynTool for T {
         ctx: &RunContext<'_>,
     ) -> Result<Vec<Produced>> {
         let opts = parse_options(self, options)?;
-        self.run(inputs, &opts, ctx)
+        if !takes_images(&Tool::meta(self)) || !inputs.iter().any(|i| is_image(&i.path)) {
+            return self.run(inputs, &opts, ctx);
+        }
+        // Outil PDF qui accepte aussi les images : chacune devient d'abord
+        // un PDF d'une page, dans un sous-dossier du dossier de travail.
+        let mut converted = Vec::with_capacity(inputs.len());
+        for (n, input) in inputs.iter().enumerate() {
+            ctx.cancel.check()?;
+            if is_image(&input.path) {
+                let dir = ctx.scratch.join(format!("image-{n}"));
+                converted.push(InputFile::new(image_as_pdf(&input.path, &dir)?));
+            } else {
+                converted.push(input.clone());
+            }
+        }
+        self.run(&converted, &opts, ctx)
     }
 }

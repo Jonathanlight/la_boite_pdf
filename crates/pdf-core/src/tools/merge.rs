@@ -36,7 +36,7 @@ impl Tool for Merge {
             id: "merge",
             category: Category::Organize,
             input_mode: InputMode::All,
-            accepts: &["pdf"],
+            accepts: super::images_to_pdf::PDF_OR_IMAGES,
             default_suffix: "_fusion",
             path_options: &[],
         }

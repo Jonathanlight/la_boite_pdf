@@ -17,7 +17,7 @@ import { useJobs } from "@/stores/jobs";
 import { baseName, useUi } from "@/stores/ui";
 import { useVault } from "@/stores/vault";
 import { CATALOG, isAvailable } from "@/tools/catalog";
-import { TOOL_UI } from "@/tools/registry";
+import { PDF_OR_IMAGES, TOOL_UI } from "@/tools/registry";
 
 /** Outils utilisables comme étape (réglages dans le registre, ou Signer). */
 function stepTools(first: boolean): string[] {
@@ -218,7 +218,10 @@ export function WorkflowScreen() {
     }
   };
 
-  const { hovering, rejected, choose } = useFileDrop(["pdf"], (paths) => { setFiles((f) => [...new Set([...f, ...paths])]); });
+  // Les fichiers d'entrée sont ceux de la première étape (Signer accepte aussi les images).
+  const firstTool = draft.steps[0]?.tool;
+  const inputs = firstTool === "sign" ? PDF_OR_IMAGES : (firstTool && TOOL_UI[firstTool]?.accepts) || ["pdf"];
+  const { hovering, rejected, choose } = useFileDrop(inputs, (paths) => { setFiles((f) => [...new Set([...f, ...paths])]); });
 
   const run = async () => {
     setMessage(null);
@@ -320,7 +323,7 @@ export function WorkflowScreen() {
 
           <section className="flex flex-col gap-2 border-t border-line pt-4">
             <h2 className="text-sm font-semibold">{t("workflows.run_on_files")}</h2>
-            <Dropzone accepts={["pdf"]} hovering={hovering} rejected={rejected} onChoose={() => void choose()} compact />
+            <Dropzone accepts={inputs} hovering={hovering} rejected={rejected} onChoose={() => void choose()} compact />
             {files.length > 0 && (
               <ul className="flex flex-col gap-0.5">
                 {files.map((f) => (
