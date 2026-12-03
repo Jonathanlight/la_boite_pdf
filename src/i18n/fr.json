@@ -223,6 +223,7 @@
     "rejected": "{{count}} fichier(s) ignoré(s) : format non pris en charge."
   },
   "files": {
+    "image_page": "1 page (image mise en page A4)",
     "title": "Fichiers ({{count}})",
     "remove": "Retirer {{name}}",
     "clear": "Tout retirer",

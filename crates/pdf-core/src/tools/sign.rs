@@ -641,7 +641,7 @@ impl Tool for Sign {
             id: "sign",
             category: Category::Security,
             input_mode: InputMode::PerFile,
-            accepts: &["pdf"],
+            accepts: super::images_to_pdf::PDF_OR_IMAGES,
             default_suffix: "_signe",
             path_options: &["placements.*.content.path"],
         }
@@ -719,7 +719,7 @@ impl Tool for Edit {
             id: "edit",
             category: Category::Edit,
             input_mode: InputMode::PerFile,
-            accepts: &["pdf"],
+            accepts: super::images_to_pdf::PDF_OR_IMAGES,
             default_suffix: "_modifie",
             path_options: &["placements.*.content.path"],
         }

@@ -37,7 +37,7 @@ impl Tool for Protect {
             id: "protect",
             category: Category::Security,
             input_mode: InputMode::PerFile,
-            accepts: &["pdf"],
+            accepts: super::images_to_pdf::PDF_OR_IMAGES,
             default_suffix: "_protege",
             path_options: &[],
         }

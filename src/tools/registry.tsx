@@ -47,13 +47,19 @@ export interface ToolUi {
   requires?: "qpdf" | "libreoffice" | "tesseract";
 }
 
+export const IMAGE_EXT = ["jpg", "jpeg", "png", "webp", "tif", "tiff", "heic", "heif"];
+/** Outils PDF qui acceptent aussi des images : le cœur les met d'abord en page (A4). */
+export const PDF_OR_IMAGES = ["pdf", ...IMAGE_EXT];
+
+export const isImagePath = (path: string) => IMAGE_EXT.includes(path.split(".").pop()?.toLowerCase() ?? "");
+
 export const TOOL_UI: Record<string, ToolUi> = {
-  rotate: { Options: RotateOptions, defaults: ROTATE_DEFAULTS, suffix: "_pivote" },
-  merge: { Options: MergeOptions, defaults: MERGE_DEFAULTS, suffix: "_fusion", combined: true, minFiles: 2 },
+  rotate: { Options: RotateOptions, defaults: ROTATE_DEFAULTS, suffix: "_pivote", accepts: PDF_OR_IMAGES },
+  merge: { Options: MergeOptions, defaults: MERGE_DEFAULTS, suffix: "_fusion", combined: true, minFiles: 2, accepts: PDF_OR_IMAGES },
   split: { Options: SplitOptions, defaults: SPLIT_DEFAULTS, suffix: "", multiOutput: true },
-  page_numbers: { Options: PageNumberOptions, defaults: PAGE_NUMBER_DEFAULTS, suffix: "_numerote" },
+  page_numbers: { Options: PageNumberOptions, defaults: PAGE_NUMBER_DEFAULTS, suffix: "_numerote", accepts: PDF_OR_IMAGES },
   crop: { Options: CropOptions, defaults: CROP_DEFAULTS, suffix: "_rogne" },
-  compress: { Options: CompressOptions, defaults: COMPRESS_DEFAULTS, suffix: "_compresse", requires: "qpdf" },
+  compress: { Options: CompressOptions, defaults: COMPRESS_DEFAULTS, suffix: "_compresse", requires: "qpdf", accepts: PDF_OR_IMAGES },
   repair: { Options: RepairInfo, defaults: {}, suffix: "_repare", requires: "qpdf" },
   protect: {
     Options: ProtectOptions,
@@ -64,6 +70,7 @@ export const TOOL_UI: Record<string, ToolUi> = {
       const v = o as { user_password: string; owner_password: string };
       return v.user_password.length >= 4 || v.owner_password.length >= 4;
     },
+    accepts: PDF_OR_IMAGES,
   },
   unlock: { Options: UnlockInfo, defaults: {}, suffix: "_deverrouille", requires: "qpdf" },
   images_to_pdf: {
@@ -72,7 +79,7 @@ export const TOOL_UI: Record<string, ToolUi> = {
     suffix: "",
     combined: true,
     multiOutput: true,
-    accepts: ["jpg", "jpeg", "png", "webp", "tif", "tiff", "heic", "heif"],
+    accepts: IMAGE_EXT,
   },
   word_to_pdf: { Options: OfficeInfo, defaults: {}, suffix: "", accepts: ["doc", "docx", "odt", "rtf", "fodt"], requires: "libreoffice" },
   powerpoint_to_pdf: { Options: OfficeInfo, defaults: {}, suffix: "", accepts: ["ppt", "pptx", "odp", "fodp"], requires: "libreoffice" },
@@ -83,7 +90,7 @@ export const TOOL_UI: Record<string, ToolUi> = {
   pdf_to_excel: { Options: ExcelOptions, defaults: FROM_PDF_DEFAULTS, suffix: "" },
   summarize: { Options: SummarizeOptions, defaults: SUMMARIZE_DEFAULTS, suffix: "_resume", ready: (o) => (o as { model: string }).model !== "" },
   translate: { Options: TranslateOptions, defaults: TRANSLATE_DEFAULTS, suffix: "_traduit", ready: (o) => (o as { model: string }).model !== "" },
-  pdf_to_pdfa: { Options: PdfaOptions, defaults: PDFA_DEFAULTS, suffix: "_pdfa" },
+  pdf_to_pdfa: { Options: PdfaOptions, defaults: PDFA_DEFAULTS, suffix: "_pdfa", accepts: PDF_OR_IMAGES },
   pdf_to_images: {
     Options: PdfToImagesOptions,
     defaults: PDF_TO_IMAGES_DEFAULTS,
@@ -91,7 +98,7 @@ export const TOOL_UI: Record<string, ToolUi> = {
     multiOutput: true,
     ready: (o) => (o as { dpi: number }).dpi >= 36 && (o as { dpi: number }).dpi <= 600,
   },
-  ocr: { Options: OcrOptions, defaults: OCR_DEFAULTS, suffix: "_ocr", multiOutput: true, requires: "tesseract" },
+  ocr: { Options: OcrOptions, defaults: OCR_DEFAULTS, suffix: "_ocr", multiOutput: true, requires: "tesseract", accepts: PDF_OR_IMAGES },
   watermark: {
     Options: WatermarkOptions,
     defaults: WATERMARK_DEFAULTS,
@@ -100,5 +107,6 @@ export const TOOL_UI: Record<string, ToolUi> = {
       const m = (o as { mark: { type: string; path?: string; text?: string } }).mark;
       return m.type === "text" ? (m.text ?? "").trim() !== "" : (m.path ?? "") !== "";
     },
+    accepts: PDF_OR_IMAGES,
   },
 };

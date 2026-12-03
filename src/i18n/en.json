@@ -223,6 +223,7 @@
     "rejected": "{{count}} file(s) ignored: unsupported format."
   },
   "files": {
+    "image_page": "1 page (image placed on A4)",
     "title": "Files ({{count}})",
     "remove": "Remove {{name}}",
     "clear": "Remove all",

@@ -271,7 +271,7 @@ impl Tool for Compress {
             id: "compress",
             category: Category::Optimize,
             input_mode: InputMode::PerFile,
-            accepts: &["pdf"],
+            accepts: super::images_to_pdf::PDF_OR_IMAGES,
             default_suffix: "_compresse",
             path_options: &[],
         }

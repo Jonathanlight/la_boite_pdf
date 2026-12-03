@@ -234,3 +234,56 @@ mod ocr {
         assert!(again[0].warnings.contains(&"already_searchable".to_owned()));
     }
 }
+
+/// Un outil PDF qui accepte aussi les images les met d'abord en page : la
+/// sortie garde le nom de l'image, et une image se fusionne avec un PDF.
+#[test]
+fn pdf_tools_accept_images() {
+    let dir = tempfile::tempdir().unwrap();
+    let photo = dir.path().join("facture.png");
+    image::RgbImage::from_fn(400, 600, |x, _| image::Rgb([(x % 255) as u8, 200, 200]))
+        .save(&photo)
+        .unwrap();
+    let ctx = RunContext {
+        progress: &NoProgress,
+        cancel: &CancelToken::new(),
+        scratch: dir.path(),
+    };
+
+    let rotate = pdf_core::tools::find("rotate").unwrap();
+    let out = rotate
+        .run_json(&[InputFile::new(&photo)], &serde_json::Value::Null, &ctx)
+        .unwrap();
+    assert_eq!(out[0].file_name, "facture.pdf");
+    let doc = document::open(&InputFile::new(&out[0].path)).unwrap().doc;
+    assert_eq!(doc.get_pages().len(), 1);
+
+    let merge = pdf_core::tools::find("merge").unwrap();
+    let out = merge
+        .run_json(
+            &[
+                InputFile::new(fixture("simple.pdf")),
+                InputFile::new(&photo),
+            ],
+            &serde_json::Value::Null,
+            &ctx,
+        )
+        .unwrap();
+    let pages = document::open(&InputFile::new(&out[0].path))
+        .unwrap()
+        .doc
+        .get_pages()
+        .len();
+    let simple = document::open(&InputFile::new(fixture("simple.pdf")))
+        .unwrap()
+        .doc
+        .get_pages()
+        .len();
+    assert_eq!(pages, simple + 1);
+
+    // Un outil réservé aux PDF n'accepte toujours pas d'image.
+    let split = pdf_core::tools::find("split").unwrap();
+    assert!(split
+        .run_json(&[InputFile::new(&photo)], &serde_json::Value::Null, &ctx)
+        .is_err());
+}

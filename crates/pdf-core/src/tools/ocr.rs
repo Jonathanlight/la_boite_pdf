@@ -161,7 +161,7 @@ impl Tool for Ocr {
             id: "ocr",
             category: Category::Optimize,
             input_mode: InputMode::PerFile,
-            accepts: &["pdf"],
+            accepts: super::images_to_pdf::PDF_OR_IMAGES,
             default_suffix: "_ocr",
             path_options: &[],
         }

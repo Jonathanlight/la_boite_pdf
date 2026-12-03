@@ -6,16 +6,51 @@
 //! rotation EXIF (photos de téléphone) : ils sont alors redressés.
 
 use std::io::Cursor;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use image::{DynamicImage, ImageDecoder, ImageFormat, ImageReader};
 use lopdf::{dictionary, Document, Object, ObjectId, Stream};
 use serde::{Deserialize, Serialize};
 
 use super::common::{produce, stem};
+use crate::document;
 use crate::error::{Error, Result};
 use crate::svg::fmt_num;
 use crate::tool::{Category, InputFile, InputMode, Produced, RunContext, Tool, ToolMeta};
+
+/// Extensions d'image reconnues.
+pub const IMAGE_EXTENSIONS: &[&str] =
+    &["jpg", "jpeg", "png", "webp", "tif", "tiff", "heic", "heif"];
+
+/// Entrées des outils qui acceptent un PDF ou une image : l'image est
+/// d'abord mise en page dans un PDF (voir [`image_as_pdf`]).
+pub const PDF_OR_IMAGES: &[&str] = &[
+    "pdf", "jpg", "jpeg", "png", "webp", "tif", "tiff", "heic", "heif",
+];
+
+pub fn is_image(path: &Path) -> bool {
+    path.extension()
+        .and_then(|e| e.to_str())
+        .is_some_and(|e| IMAGE_EXTENSIONS.iter().any(|x| x.eq_ignore_ascii_case(e)))
+}
+
+/// Met une image sur une page A4 (sans marge, orientation selon l'image)
+/// dans `dir`, sous le nom de l'image : `photo.jpg` donne `photo.pdf`, si
+/// bien que les fichiers produits portent le nom d'origine.
+pub fn image_as_pdf(path: &Path, dir: &Path) -> Result<PathBuf> {
+    let o = ImagesToPdfOptions {
+        page_size: PageSize::A4,
+        orientation: Orientation::Auto,
+        margin: 0.0,
+        single: true,
+    };
+    let mut doc = build(vec![embed(path)?], &o);
+    std::fs::create_dir_all(dir).map_err(|e| Error::io(dir, e))?;
+    let dest = dir.join(format!("{}.pdf", stem(path)));
+    doc.compress();
+    document::save(&mut doc, &dest)?;
+    Ok(dest)
+}
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -308,7 +343,7 @@ impl Tool for ImagesToPdf {
             id: "images_to_pdf",
             category: Category::Convert,
             input_mode: InputMode::All,
-            accepts: &["jpg", "jpeg", "png", "webp", "tif", "tiff", "heic", "heif"],
+            accepts: IMAGE_EXTENSIONS,
             default_suffix: "",
             path_options: &[],
         }

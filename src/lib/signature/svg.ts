@@ -36,11 +36,17 @@ export function aspectOf(svg: string): number {
 
 /** URL d'image pour l'aperçu, à la couleur d'encre voulue. */
 export function svgDataUrl(svg: string, color: string): string {
-  const colored = svg
-    .replace(/currentColor/g, color)
-    .replace(/fill="#000000"/g, `fill="${color}"`)
-    .replace("<svg ", `<svg fill="${color}" `);
-  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(colored)}`;
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(colorSvg(svg, color))}`;
+}
+
+/**
+ * Remplace l'encre par `color`. La balise racine ne reçoit qu'un seul
+ * `fill` : un attribut en double rend le SVG invalide, et le navigateur
+ * n'affiche alors rien.
+ */
+export function colorSvg(svg: string, color: string): string {
+  const colored = svg.replace(/currentColor/g, color).replace(/fill="#000000"/g, `fill="${color}"`);
+  return colored.replace(/<svg\b([^>]*)>/, (_, attrs: string) => `<svg${attrs.replace(/\sfill="[^"]*"/g, "")} fill="${color}">`);
 }
 
 /** Case à cocher (cochée ou non), en contours remplis. */
