@@ -363,6 +363,8 @@ export const bridge = {
       cb(e.payload);
     }),
   listFormFields: (input: InputFile) => invoke<FieldInfo[]>("list_form_fields", { input }),
+  /** Image ouverte dans Signer ou Modifier : PDF temporaire (A4) à manipuler. */
+  imageToPdf: (path: string) => invoke<string>("image_to_pdf", { path }),
   imagePreview: async (path: string) => new Uint8Array(await invoke<ArrayBuffer>("image_preview", { path })),
   vectorize: (path: string, options: VectorizeOptions) =>
     invoke<Vectorized>("vectorize_signature", { path, options }),

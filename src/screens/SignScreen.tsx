@@ -26,6 +26,7 @@ import { usePasswords } from "@/stores/passwords";
 import { newId, toSignOptions, useSigning, type ElementRole, type PlacedElement } from "@/stores/signing";
 import { baseName, useUi } from "@/stores/ui";
 import { useVault } from "@/stores/vault";
+import { PDF_OR_IMAGES } from "@/tools/registry";
 
 const DATE_FORMATS = ["dd/MM/yyyy", "d MMMM yyyy", "yyyy-MM-dd"] as const;
 
@@ -245,7 +246,7 @@ export function SignScreen({ path }: { path: string }) {
   };
 
   const batch = async () => {
-    const files = await bridge.pickFiles(["pdf"], true);
+    const files = await bridge.pickFiles(PDF_OR_IMAGES, true);
     const others = files.filter((f) => f !== path);
     if (others.length === 0) return;
     setMessage(null);

@@ -136,6 +136,7 @@ pub async fn cert_sign(
         grants.check(dir)?;
     }
     let scratch = app.queue()?.workspace().to_path_buf();
+    let origin = grants.origin_dir(&path);
     blocking(move || {
         let cert_password = Zeroizing::new(cert_password);
         let container = vault.with(|v| {
@@ -158,7 +159,9 @@ pub async fn cert_sign(
             warnings: vec![],
             report: None,
         };
-        let source_dir = path.parent().map(PathBuf::from).unwrap_or_default();
+        let source_dir = origin
+            .or_else(|| path.parent().map(PathBuf::from))
+            .unwrap_or_default();
         let dest = output::finalize(&produced, &output, "_signe", &source_dir)?;
         grants.grant([dest.clone()]);
         let _ = vault.with(|v| v.touch(item));

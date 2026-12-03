@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { Icon, ICONS } from "@/components/Icon";
-import { bridge } from "@/lib/bridge";
+import { bridge, isErrorPayload } from "@/lib/bridge";
 import { useUi } from "@/stores/ui";
 import { CATALOG, isAvailable, type ToolEntry } from "@/tools/catalog";
+import { isImagePath, PDF_OR_IMAGES } from "@/tools/registry";
 
 const TINTS: Record<ToolEntry["category"], string> = {
   workflow: "bg-accent-soft text-accent-text",
@@ -24,6 +25,7 @@ export function Home() {
   const { t } = useTranslation();
   const { category, query, setQuery, go, addRecent, opened, setOpened, prefs } = useUi();
   const search = useRef<HTMLInputElement>(null);
+  const [openError, setOpenError] = useState<string | null>(null);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -52,11 +54,21 @@ export function Home() {
   const showFeatured = !query.trim() && category === "all";
 
   const openIn = async (screen: "sign" | "organize" | "edit" | "forms" | "redact") => {
-    const [file] = await bridge.pickFiles(["pdf"], false);
-    if (file) {
-      addRecent(file);
-      go({ name: screen, path: file });
+    // Signer et Modifier acceptent aussi une image : elle est d'abord mise en page dans un PDF temporaire.
+    const takesImages = screen === "sign" || screen === "edit";
+    const [file] = await bridge.pickFiles(takesImages ? PDF_OR_IMAGES : ["pdf"], false);
+    if (!file) return;
+    setOpenError(null);
+    if (takesImages && isImagePath(file)) {
+      try {
+        go({ name: screen, path: await bridge.imageToPdf(file) });
+      } catch (e) {
+        setOpenError(isErrorPayload(e) ? t(`errors.${e.code}`, { defaultValue: e.message }) : String(e));
+      }
+      return;
     }
+    addRecent(file);
+    go({ name: screen, path: file });
   };
   const openForSigning = () => openIn("sign");
   /** Comparer : deux fichiers, l'ancienne version d'abord. */
@@ -94,6 +106,8 @@ export function Home() {
           <kbd className="rounded-[5px] border border-line-strong px-1.5 py-0.5 font-sans text-[11px]">⌘K</kbd>
         </label>
       </div>
+
+      {openError && <p role="alert" className="rounded-[10px] bg-danger-soft px-4 py-3 text-[13px] text-danger">{openError}</p>}
 
       {opened.length > 0 && (
         <section aria-label={t("home.opened_title")} className="animate-in flex flex-wrap items-center gap-2 rounded-xl border border-accent/40 bg-accent-soft px-4 py-3 text-[13px]">
