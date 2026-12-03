@@ -1,10 +1,10 @@
 {
   "bundle": {
     "resources": {
-      "resources/pdfium/*": "pdfium/",
-      "resources/licenses/*": "licenses/",
-      "resources/sidecars/qpdf/**/*": "sidecars/qpdf/",
-      "resources/sidecars/tesseract/**/*": "sidecars/tesseract/"
+      "resources/pdfium": "pdfium",
+      "resources/licenses": "licenses",
+      "resources/sidecars/qpdf": "sidecars/qpdf",
+      "resources/sidecars/tesseract": "sidecars/tesseract"
     }
   }
 }

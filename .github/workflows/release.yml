@@ -62,10 +62,12 @@ jobs:
 
       - name: Dépendances système (Linux)
         if: runner.os == 'Linux'
-        timeout-minutes: 10
+        timeout-minutes: 20
         run: |
-          sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libsoup-3.0-dev libdbus-1-dev rpm tesseract-ocr
+          # Délais réseau courts et nouvelles tentatives : un miroir figé échoue vite.
+          APT="-o Acquire::Retries=5 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30"
+          sudo apt-get $APT update
+          sudo apt-get $APT install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libsoup-3.0-dev libdbus-1-dev rpm tesseract-ocr
 
       - name: Composants embarqués (macOS, Linux)
         if: runner.os != 'Windows'
@@ -83,7 +85,7 @@ jobs:
           conf=src-tauri/tauri.release.conf.json
           # LibreOffice : dossier complet (Windows, Linux) ; inséré après coup sous macOS.
           if [ "${{ runner.os }}" != "macOS" ]; then
-            jq '.bundle.resources["resources/sidecars/libreoffice/**/*"] = "sidecars/libreoffice/"' $conf > $conf.tmp && mv $conf.tmp $conf
+            jq '.bundle.resources["resources/sidecars/libreoffice"] = "sidecars/libreoffice"' $conf > $conf.tmp && mv $conf.tmp $conf
           fi
           if [ -n "$UPDATER_PUBKEY" ] && [ -n "$TAURI_SIGNING_PRIVATE_KEY" ]; then
             jq --arg k "$UPDATER_PUBKEY" '.bundle.createUpdaterArtifacts = true | .plugins.updater = { pubkey: $k, endpoints: ["https://github.com/Jonathanlight/la_boite_pdf/releases/latest/download/latest.json"] }' $conf > $conf.tmp && mv $conf.tmp $conf
@@ -140,17 +142,20 @@ jobs:
         shell: bash
         run: |
           case "${{ runner.os }}" in
-            macOS) R="$(find target/release/bundle/macos -maxdepth 1 -name '*.app' | head -1)/Contents/Resources" ;;
-            Windows) R="$(dirname "$(find target/release -maxdepth 1 -name '*.exe' | head -1)")" ;;
-            Linux) R="$(find target/release/bundle/deb -type d -path '*/usr/lib/*' -maxdepth 4 | grep -i boite | head -1)" ;;
+            macOS) R="$(find target/release/bundle/macos -maxdepth 1 -name '*.app' | head -1)/Contents/Resources"
+                   EXPECT="pdfium/libpdfium.dylib sidecars/qpdf/bin/qpdf sidecars/tesseract/tesseract sidecars/tesseract/tessdata/fra.traineddata sidecars/LibreOffice.app/Contents/MacOS/soffice licenses/PDFium.txt" ;;
+            Windows) R="target/release"
+                   EXPECT="pdfium/pdfium.dll sidecars/qpdf/bin/qpdf.exe sidecars/tesseract/tesseract.exe sidecars/tesseract/tessdata/fra.traineddata sidecars/libreoffice/program/soffice.exe licenses/PDFium.txt" ;;
+            Linux) R="$(dirname "$(find target/release/bundle/deb -path '*/sidecars' -type d | head -1)")"
+                   EXPECT="pdfium/libpdfium.so sidecars/qpdf/bin/qpdf sidecars/tesseract/tesseract sidecars/tesseract/tessdata/fra.traineddata sidecars/libreoffice/program/soffice licenses/PDFium.txt" ;;
           esac
           echo "Ressources : $R"
-          find "$R" -maxdepth 3 \( -name 'qpdf*' -o -name 'tesseract*' -o -name 'soffice*' -o -name '*pdfium*' -o -name '*.traineddata' \) | head -30
-          if [ "${{ runner.os }}" = "Windows" ]; then
-            echo "Taille des installeurs :"; ls -la target/release/bundle/*/
-          else
-            du -sh target/release/bundle/*/* 2>/dev/null | sort -h | tail -8
-          fi
+          missing=0
+          for f in $EXPECT; do
+            if [ -e "$R/$f" ]; then echo "✓ $f"; else echo "::error::absent du paquet : $f"; missing=1; fi
+          done
+          du -sh target/release/bundle/*/* 2>/dev/null | sort -h | tail -8 || true
+          exit $missing
 
       - uses: actions/upload-artifact@v4
         with:
